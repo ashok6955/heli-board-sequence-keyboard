@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/keyboard_suggest_strip_lxx_base_border"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingTop="2dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="2dp">
+
+    <Button
+        android:id="@+id/sequenceShortcutWhatsapp"
+        style="?attr/suggestionWordStyle"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_weight="1"
+        android:text="@string/sequence_shortcut_whatsapp"
+        android:textAllCaps="false" />
+
+    <Button
+        android:id="@+id/sequenceShortcutArattai"
+        style="?attr/suggestionWordStyle"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:text="@string/sequence_shortcut_arattai"
+        android:textAllCaps="false" />
+
+    <Button
+        android:id="@+id/sequenceShortcutText"
+        style="?attr/suggestionWordStyle"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:text="@string/sequence_shortcut_text"
+        android:textAllCaps="false" />
+
+    <Button
+        android:id="@+id/sequenceShortcutTextTwo"
+        style="?attr/suggestionWordStyle"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:text="@string/sequence_shortcut_text_two"
+        android:textAllCaps="false" />
+
+    <Button
+        android:id="@+id/sequenceShortcutChart"
+        style="?attr/suggestionWordStyle"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:text="@string/sequence_shortcut_chart"
+        android:textAllCaps="false" />
+
+    <TextView
+        android:id="@+id/sequenceShortcutStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:textColor="@android:color/darker_gray"
+        android:textSize="10sp"
+        android:visibility="gone" />
+</LinearLayout>

@@ -56,6 +56,13 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
                 android:icon="@mipmap/ic_launcher"
                 android:windowSoftInputMode="adjustResize"
                 android:exported="true">
+        </activity>
+
+        <activity android:name="helium314.keyboard.latin.sequence.SequenceSetupActivity"
+                android:theme="@style/platformActivityTheme"
+                android:icon="@mipmap/ic_launcher"
+                android:windowSoftInputMode="adjustResize"
+                android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -116,6 +123,15 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/gesture_data_path"/>
+        </provider>
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="@string/sequence_file_provider_authority"
+            android:enabled="true"
+            android:grantUriPermissions="true"
+            android:exported="false">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/sequence_file_paths"/>
         </provider>
     </application>
 
