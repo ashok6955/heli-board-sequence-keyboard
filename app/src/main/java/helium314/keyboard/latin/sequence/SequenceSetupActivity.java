@@ -377,7 +377,9 @@ public class SequenceSetupActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        cloudExecutor.shutdownNow();
+        // Let an in-progress image backup finish if Android recreates this setup screen.
+        // shutdownNow() interrupted uploads and left long syncs incomplete.
+        cloudExecutor.shutdown();
         super.onDestroy();
     }
 
