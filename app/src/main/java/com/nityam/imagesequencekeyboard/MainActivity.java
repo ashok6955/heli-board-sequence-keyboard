@@ -267,11 +267,13 @@ public class MainActivity extends AppCompatActivity {
         cloudExecutor.execute(() -> {
             try {
                 String status = cloudSync.signInOrSignUp(email, password);
+                if (cloudSync.isSignedIn()) {
+                    // Preserve images created before the cloud update before downloading shared state.
+                    backupLocalImagesToCloud();
+                    syncAllTargetsInWorker();
+                }
                 runOnUiThread(() -> {
                     cloudStatusText.setText(status);
-                    if (cloudSync.isSignedIn()) {
-                        syncAllTargets();
-                    }
                 });
             } catch (Exception error) {
                 showCloudError(error);
@@ -289,7 +291,7 @@ public class MainActivity extends AppCompatActivity {
                 for (String fileName : fileNames) {
                     cloudSync.uploadImage(target, new File(repository.getImageDir(), fileName), fileName);
                 }
-                syncAllTargets();
+                syncAllTargetsInWorker();
             } catch (Exception error) {
                 showCloudError(error);
             }
@@ -302,9 +304,7 @@ public class MainActivity extends AppCompatActivity {
         }
         cloudExecutor.execute(() -> {
             try {
-                syncTarget(ImageSequenceRepository.TARGET_WHATSAPP);
-                syncTarget(ImageSequenceRepository.TARGET_ARATTAI);
-                syncTarget(ImageSequenceRepository.TARGET_CHART);
+                syncAllTargetsInWorker();
                 runOnUiThread(() -> {
                     cloudStatusText.setText("Cloud connected. Images are shared across phones.");
                     refreshUi();
@@ -313,6 +313,27 @@ public class MainActivity extends AppCompatActivity {
                 showCloudError(error);
             }
         });
+    }
+
+    private void backupLocalImagesToCloud() throws Exception {
+        backupTarget(ImageSequenceRepository.TARGET_WHATSAPP);
+        backupTarget(ImageSequenceRepository.TARGET_ARATTAI);
+        backupTarget(ImageSequenceRepository.TARGET_CHART);
+    }
+
+    private void backupTarget(String target) throws Exception {
+        for (String fileName : repository.getImageNames(target)) {
+            File imageFile = new File(repository.getImageDir(), fileName);
+            if (imageFile.exists() && imageFile.length() > 0) {
+                cloudSync.uploadImage(target, imageFile, fileName);
+            }
+        }
+    }
+
+    private void syncAllTargetsInWorker() throws Exception {
+        syncTarget(ImageSequenceRepository.TARGET_WHATSAPP);
+        syncTarget(ImageSequenceRepository.TARGET_ARATTAI);
+        syncTarget(ImageSequenceRepository.TARGET_CHART);
     }
 
     private void syncTarget(String target) throws Exception {
