@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -34,6 +35,7 @@ public class MainActivity extends AppCompatActivity {
     private CloudSyncManager cloudSync;
     private final ExecutorService cloudExecutor = Executors.newSingleThreadExecutor();
     private ArrayAdapter<String> adapter;
+    private final List<ImageEntry> displayedImages = new ArrayList<>();
     private TextView statusText;
     private TextView helperText;
     private TextView whatsappSummary;
@@ -78,6 +80,11 @@ public class MainActivity extends AppCompatActivity {
 
         adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
         listView.setAdapter(adapter);
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < displayedImages.size()) {
+                confirmDeleteImage(displayedImages.get(position));
+            }
+        });
 
         addWhatsAppButton.setOnClickListener(v -> openPicker(ImageSequenceRepository.TARGET_WHATSAPP));
         clearWhatsAppButton.setOnClickListener(v -> clearTarget(ImageSequenceRepository.TARGET_WHATSAPP, R.string.whatsapp_label));
@@ -100,11 +107,7 @@ public class MainActivity extends AppCompatActivity {
             refreshUi();
             Toast.makeText(this, R.string.sequence_restarted, Toast.LENGTH_SHORT).show();
         });
-        clearAllButton.setOnClickListener(v -> {
-            repository.clearAll();
-            refreshUi();
-            Toast.makeText(this, R.string.images_cleared, Toast.LENGTH_SHORT).show();
-        });
+        clearAllButton.setOnClickListener(v -> clearAllTargets());
         cloudConnectButton.setOnClickListener(v -> connectCloud());
 
         refreshUi();
@@ -120,9 +123,89 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void clearTarget(String target, int labelRes) {
-        repository.clearTarget(target);
-        refreshUi();
-        Toast.makeText(this, getString(R.string.target_cleared, getString(labelRes)), Toast.LENGTH_SHORT).show();
+        List<String> names = new ArrayList<>(repository.getImageNames(target));
+        if (!cloudSync.isSignedIn()) {
+            repository.clearTarget(target);
+            refreshUi();
+            Toast.makeText(this, getString(R.string.target_cleared, getString(labelRes)), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        cloudStatusText.setText(R.string.cloud_syncing);
+        cloudExecutor.execute(() -> {
+            try {
+                for (String name : names) {
+                    cloudSync.deleteImage(target, name);
+                }
+                repository.clearTarget(target);
+                runOnUiThread(() -> {
+                    refreshUi();
+                    Toast.makeText(this, getString(R.string.target_cleared, getString(labelRes)), Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception error) {
+                showCloudError(error);
+            }
+        });
+    }
+
+    private void confirmDeleteImage(ImageEntry image) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_image_title)
+                .setMessage(getString(R.string.delete_image_message, image.fileName, displayName(image.target)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.delete_image_confirm, (dialog, which) -> deleteImage(image))
+                .show();
+    }
+
+    private void clearAllTargets() {
+        if (!cloudSync.isSignedIn()) {
+            repository.clearAll();
+            refreshUi();
+            Toast.makeText(this, R.string.images_cleared, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        cloudStatusText.setText(R.string.cloud_syncing);
+        cloudExecutor.execute(() -> {
+            try {
+                clearTargetInCloud(ImageSequenceRepository.TARGET_WHATSAPP);
+                clearTargetInCloud(ImageSequenceRepository.TARGET_ARATTAI);
+                clearTargetInCloud(ImageSequenceRepository.TARGET_CHART);
+                repository.clearAll();
+                runOnUiThread(() -> {
+                    refreshUi();
+                    Toast.makeText(this, R.string.images_cleared, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception error) {
+                showCloudError(error);
+            }
+        });
+    }
+
+    private void clearTargetInCloud(String target) throws Exception {
+        for (String name : repository.getImageNames(target)) {
+            cloudSync.deleteImage(target, name);
+        }
+    }
+
+    private void deleteImage(ImageEntry image) {
+        if (!cloudSync.isSignedIn()) {
+            repository.deleteImage(image.target, image.fileName);
+            refreshUi();
+            Toast.makeText(this, R.string.image_deleted_local, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        cloudStatusText.setText(R.string.cloud_syncing);
+        cloudExecutor.execute(() -> {
+            try {
+                cloudSync.deleteImage(image.target, image.fileName);
+                repository.deleteImage(image.target, image.fileName);
+                runOnUiThread(() -> {
+                    refreshUi();
+                    Toast.makeText(this, R.string.image_deleted_everywhere, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception error) {
+                showCloudError(error);
+            }
+        });
     }
 
     @Override
@@ -232,9 +315,10 @@ public class MainActivity extends AppCompatActivity {
         chartSummary.setText(buildSummary(ImageSequenceRepository.TARGET_CHART, getString(R.string.chart_label)));
 
         List<String> rows = new ArrayList<>();
-        rows.addAll(repository.getDisplayRows(ImageSequenceRepository.TARGET_WHATSAPP, "B"));
-        rows.addAll(repository.getDisplayRows(ImageSequenceRepository.TARGET_ARATTAI, "N"));
-        rows.addAll(repository.getDisplayRows(ImageSequenceRepository.TARGET_CHART, "C"));
+        displayedImages.clear();
+        addImageRows(rows, ImageSequenceRepository.TARGET_WHATSAPP, "B");
+        addImageRows(rows, ImageSequenceRepository.TARGET_ARATTAI, "N");
+        addImageRows(rows, ImageSequenceRepository.TARGET_CHART, "C");
         adapter.clear();
         adapter.addAll(rows);
         adapter.notifyDataSetChanged();
@@ -364,6 +448,13 @@ public class MainActivity extends AppCompatActivity {
         return getString(R.string.target_summary, label, total, remaining);
     }
 
+    private void addImageRows(List<String> rows, String target, String label) {
+        rows.addAll(repository.getDisplayRows(target, label));
+        for (String fileName : repository.getImageNames(target)) {
+            displayedImages.add(new ImageEntry(target, fileName));
+        }
+    }
+
     private String displayName(String target) {
         if (ImageSequenceRepository.TARGET_ARATTAI.equals(target)) {
             return getString(R.string.arattai_label);
@@ -372,5 +463,15 @@ public class MainActivity extends AppCompatActivity {
             return getString(R.string.chart_label);
         }
         return getString(R.string.whatsapp_label);
+    }
+
+    private static final class ImageEntry {
+        final String target;
+        final String fileName;
+
+        ImageEntry(String target, String fileName) {
+            this.target = target;
+            this.fileName = fileName;
+        }
     }
 }

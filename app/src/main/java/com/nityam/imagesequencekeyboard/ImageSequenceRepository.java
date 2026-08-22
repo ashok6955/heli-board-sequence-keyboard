@@ -169,6 +169,19 @@ public class ImageSequenceRepository {
                 .apply();
     }
 
+    /** Removes one invalid QR from the local list without disturbing the other images. */
+    public void deleteImage(String target, String fileName) {
+        List<String> names = getImageNames(target);
+        if (!names.remove(fileName)) {
+            return;
+        }
+        File file = new File(imageDir, fileName);
+        if (file.exists()) {
+            file.delete();
+        }
+        saveImageNames(target, names);
+    }
+
     public void clearAll() {
         clearTarget(TARGET_WHATSAPP);
         clearTarget(TARGET_ARATTAI);

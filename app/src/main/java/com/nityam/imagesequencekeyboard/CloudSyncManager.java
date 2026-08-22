@@ -86,6 +86,26 @@ public final class CloudSyncManager {
         }
     }
 
+    /** Deletes both the shared queue entry and its stored file for an invalid QR. */
+    public void deleteImage(String target, String fileName) throws Exception {
+        requireSession();
+        String path = getUserId() + "/" + target + "/" + fileName;
+        String encodedPath = URLEncoder.encode(path, "UTF-8");
+
+        // Deleting metadata first stops all phones from reserving this image immediately.
+        HttpResult metadata = request("DELETE", "/rest/v1/sequence_images?storage_path=eq." + encodedPath,
+                null, null, true);
+        if (metadata.code >= 400) {
+            throw new IllegalStateException(readError(metadata.body));
+        }
+
+        HttpResult storage = request("DELETE", "/storage/v1/object/" + BUCKET + "/" + encodePath(path),
+                null, null, true);
+        if (storage.code >= 400 && storage.code != 404) {
+            throw new IllegalStateException(readError(storage.body));
+        }
+    }
+
     public List<CloudImage> syncTarget(String target, File imageDir) throws Exception {
         requireSession();
         String query = "/rest/v1/sequence_images?select=storage_path,display_name&target=eq."
