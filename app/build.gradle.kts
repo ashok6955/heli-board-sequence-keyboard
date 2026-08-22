@@ -24,8 +24,8 @@ android {
         applicationId = "com.nityam.imagesequencekeyboard"
         minSdk = 21
         targetSdk = 35
-        versionCode = 8
-        versionName = "3.4-logo"
+        versionCode = 9
+        versionName = "3.5-icon"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
