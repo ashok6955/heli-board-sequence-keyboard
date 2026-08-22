@@ -12,6 +12,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridLayout;
@@ -39,6 +40,7 @@ import helium314.keyboard.settings.SettingsActivity;
 
 public class SequenceSetupActivity extends Activity {
     private static final int REQUEST_PICK_IMAGES = 1001;
+    private static final String TAG = "MyKeyboardCloud";
 
     private SequenceImageRepository repository;
     private CloudSyncManager cloudSync;
@@ -328,18 +330,44 @@ public class SequenceSetupActivity extends Activity {
         cloudExecutor.execute(() -> {
             try {
                 cloudSync.connectSharedAccount();
+                // Preserve the images from the pre-HeliBoard version before the first cloud sync.
+                repository.recoverLegacyImagesIfNeeded();
+                backupTargetToCloud(SequenceImageRepository.TARGET_WHATSAPP);
+                backupTargetToCloud(SequenceImageRepository.TARGET_ARATTAI);
+                backupTargetToCloud(SequenceImageRepository.TARGET_CHART);
                 syncCloudTarget(SequenceImageRepository.TARGET_WHATSAPP);
                 syncCloudTarget(SequenceImageRepository.TARGET_ARATTAI);
                 syncCloudTarget(SequenceImageRepository.TARGET_CHART);
                 runOnUiThread(this::refreshUi);
             } catch (Exception error) {
-                runOnUiThread(() -> cloudStatusText.setText(R.string.sequence_cloud_error));
+                Log.e(TAG, "Cloud connection or image sync failed", error);
+                runOnUiThread(() -> cloudStatusText.setText(
+                        getString(R.string.sequence_cloud_error) + " " + safeErrorMessage(error)));
             }
         });
     }
 
+    /** Uploads the master's existing files once; empty phones simply skip this step and download below. */
+    private void backupTargetToCloud(String target) throws Exception {
+        for (String name : repository.getImageNames(target)) {
+            File file = new File(repository.getImageDir(), name);
+            if (file.exists() && file.length() > 0) {
+                cloudSync.uploadImage(target, file, name);
+            }
+        }
+    }
+
+    private String safeErrorMessage(Exception error) {
+        String message = error.getMessage();
+        return message == null || message.trim().isEmpty() ? "Please try again." : message;
+    }
+
     private void syncCloudTarget(String target) throws Exception {
         List<CloudSyncManager.CloudImage> cloudImages = cloudSync.syncTarget(target, repository.getImageDir());
+        // Never let an empty or temporarily unavailable server list erase phone data.
+        if (cloudImages.isEmpty() && !repository.getImageNames(target).isEmpty()) {
+            return;
+        }
         List<String> names = new ArrayList<>();
         for (CloudSyncManager.CloudImage image : cloudImages) {
             names.add(image.fileName());

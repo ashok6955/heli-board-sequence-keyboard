@@ -28,11 +28,13 @@ public class SequenceImageRepository {
     private static final String KEY_LEGACY_MIGRATED = "legacy_my_keyboard_migrated";
 
     private final SharedPreferences prefs;
+    private final SharedPreferences legacyPrefs;
     private final File imageDir;
 
     public SequenceImageRepository(Context context) {
         Context appContext = context.getApplicationContext();
         prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        legacyPrefs = appContext.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE);
         imageDir = new File(appContext.getFilesDir(), IMAGE_DIR);
         if (!imageDir.exists()) {
             imageDir.mkdirs();
@@ -42,6 +44,18 @@ public class SequenceImageRepository {
 
     public File getImageDir() {
         return imageDir;
+    }
+
+    /** Recovers image list references kept by the app version installed before the HeliBoard update. */
+    public void recoverLegacyImagesIfNeeded() {
+        SharedPreferences.Editor editor = prefs.edit();
+        migrateTargetIfMissing(legacyPrefs, editor, TARGET_WHATSAPP);
+        migrateTargetIfMissing(legacyPrefs, editor, TARGET_ARATTAI);
+        migrateTargetIfMissing(legacyPrefs, editor, TARGET_CHART);
+        recoverUntrackedImagesForNormalTarget(editor);
+        if (getPresetText().isEmpty()) editor.putString(KEY_PRESET_TEXT, legacyPrefs.getString(KEY_PRESET_TEXT, ""));
+        if (getPresetTextTwo().isEmpty()) editor.putString(KEY_PRESET_TEXT_TWO, legacyPrefs.getString(KEY_PRESET_TEXT_TWO, ""));
+        editor.apply();
     }
 
     public List<String> getImageNames(String target) {
@@ -63,13 +77,12 @@ public class SequenceImageRepository {
         if (prefs.getBoolean(KEY_LEGACY_MIGRATED, false)) {
             return;
         }
-        SharedPreferences legacy = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
-        migrateTarget(legacy, editor, TARGET_WHATSAPP);
-        migrateTarget(legacy, editor, TARGET_ARATTAI);
-        migrateTarget(legacy, editor, TARGET_CHART);
-        editor.putString(KEY_PRESET_TEXT, legacy.getString(KEY_PRESET_TEXT, ""));
-        editor.putString(KEY_PRESET_TEXT_TWO, legacy.getString(KEY_PRESET_TEXT_TWO, ""));
+        migrateTarget(legacyPrefs, editor, TARGET_WHATSAPP);
+        migrateTarget(legacyPrefs, editor, TARGET_ARATTAI);
+        migrateTarget(legacyPrefs, editor, TARGET_CHART);
+        editor.putString(KEY_PRESET_TEXT, legacyPrefs.getString(KEY_PRESET_TEXT, ""));
+        editor.putString(KEY_PRESET_TEXT_TWO, legacyPrefs.getString(KEY_PRESET_TEXT_TWO, ""));
         editor.putBoolean(KEY_LEGACY_MIGRATED, true).apply();
     }
 
@@ -78,6 +91,42 @@ public class SequenceImageRepository {
         editor.putString(imagesKey(target), images);
         Set<String> sentNames = legacy.getStringSet(target + SENT_NAMES_SUFFIX, new HashSet<>());
         editor.putStringSet(sentNamesKey(target), new HashSet<>(sentNames));
+    }
+
+    private void migrateTargetIfMissing(SharedPreferences legacy, SharedPreferences.Editor editor, String target) {
+        if (getImageNames(target).isEmpty()) {
+            migrateTarget(legacy, editor, target);
+        }
+    }
+
+    /**
+     * Old builds stored every target in the same private folder. If only their list was
+     * interrupted during an upgrade, retain the files by restoring unlisted images to Normal.
+     */
+    private void recoverUntrackedImagesForNormalTarget(SharedPreferences.Editor editor) {
+        if (!getImageNames(TARGET_ARATTAI).isEmpty()) {
+            return;
+        }
+        Set<String> tracked = new HashSet<>();
+        tracked.addAll(getImageNames(TARGET_WHATSAPP));
+        tracked.addAll(getImageNames(TARGET_ARATTAI));
+        tracked.addAll(getImageNames(TARGET_CHART));
+        File[] files = imageDir.listFiles();
+        if (files == null) {
+            return;
+        }
+        List<String> restored = new ArrayList<>();
+        for (File file : files) {
+            if (file.isFile() && file.length() > 0 && !tracked.contains(file.getName())) {
+                restored.add(file.getName());
+            }
+        }
+        if (!restored.isEmpty()) {
+            Collections.sort(restored);
+            JSONArray array = new JSONArray();
+            for (String name : restored) array.put(name);
+            editor.putString(imagesKey(TARGET_ARATTAI), array.toString());
+        }
     }
 
     public void saveImageNames(String target, List<String> imageNames) {
