@@ -71,6 +71,8 @@ public class SequenceSetupActivity extends Activity {
         arattaiSummary = findViewById(R.id.arattaiSummary);
         chartSummary = findViewById(R.id.chartSummary);
         cloudStatusText = findViewById(R.id.cloudStatusText);
+        TextView appVersionText = findViewById(R.id.appVersionText);
+        appVersionText.setText(getInstalledVersionLabel());
         whatsappPreviewGrid = findViewById(R.id.whatsappPreviewGrid);
         arattaiPreviewGrid = findViewById(R.id.arattaiPreviewGrid);
         chartPreviewGrid = findViewById(R.id.chartPreviewGrid);
@@ -360,6 +362,18 @@ public class SequenceSetupActivity extends Activity {
     private String safeErrorMessage(Exception error) {
         String message = error.getMessage();
         return message == null || message.trim().isEmpty() ? "Please try again." : message;
+    }
+
+    private String getInstalledVersionLabel() {
+        try {
+            android.content.pm.PackageInfo info = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0);
+            long code = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                    ? info.getLongVersionCode() : info.versionCode;
+            return "Installed version: " + info.versionName + " (build " + code + ")";
+        } catch (Exception ignored) {
+            return "Installed version: unavailable";
+        }
     }
 
     private void syncCloudTarget(String target) throws Exception {
