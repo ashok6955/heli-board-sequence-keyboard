@@ -2,6 +2,7 @@ package com.nityam.imagesequencekeyboard;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 import android.webkit.MimeTypeMap;
 
 import org.json.JSONArray;
@@ -21,6 +22,7 @@ import java.util.List;
 
 /** Cloud source of truth for images and random-round reservations shared by all phones. */
 public final class CloudSyncManager {
+    private static final String TAG = "MyKeyboardCloud";
     private static final String BASE_URL = "https://xnrsfjbujoeokacnemhv.supabase.co";
     private static final String PUBLISHABLE_KEY = "sb_publishable_Yg1ieHauJT-mD36t87w4tQ_zCnAWCqr";
     private static final String BUCKET = "sequence-images";
@@ -78,7 +80,10 @@ public final class CloudSyncManager {
             mimeType = "image/*";
         }
         HttpResult upload = request("POST", "/storage/v1/object/" + BUCKET + "/" + encodePath(path), readFile(file), mimeType, true);
-        if (upload.code >= 400 && upload.code != 409) {
+        Log.d(TAG, "Storage upload " + target + "/" + file.getName() + " -> " + upload.code);
+        // A previous interrupted sync may have uploaded the file but not its database row.
+        // Treat that storage conflict as success and create/read the metadata below.
+        if (upload.code >= 400 && upload.code != 409 && !isAlreadyExists(upload.body)) {
             throw new IllegalStateException(readError(upload.body));
         }
 
@@ -88,7 +93,8 @@ public final class CloudSyncManager {
         image.put("storage_path", path);
         image.put("display_name", displayName);
         HttpResult metadata = request("POST", "/rest/v1/sequence_images", image.toString().getBytes(StandardCharsets.UTF_8), "application/json", true);
-        if (metadata.code >= 400 && metadata.code != 409) {
+        Log.d(TAG, "Metadata upload " + target + "/" + file.getName() + " -> " + metadata.code);
+        if (metadata.code >= 400 && metadata.code != 409 && !isAlreadyExists(metadata.body)) {
             throw new IllegalStateException(readError(metadata.body));
         }
     }
@@ -196,6 +202,10 @@ public final class CloudSyncManager {
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(30000);
         connection.setRequestProperty("apikey", PUBLISHABLE_KEY);
+        if ("POST".equals(method) && path.startsWith("/storage/v1/object/")) {
+            // Make an interrupted backup retry safe: existing cloud files are replaced in place.
+            connection.setRequestProperty("x-upsert", "true");
+        }
         if (authenticated) {
             connection.setRequestProperty("Authorization", "Bearer " + prefs.getString(KEY_TOKEN, ""));
         }
@@ -240,6 +250,14 @@ public final class CloudSyncManager {
 
     private static String readError(byte[] body) {
         return readError(new String(body, StandardCharsets.UTF_8));
+    }
+
+    private static boolean isAlreadyExists(byte[] body) {
+        return new String(body, StandardCharsets.UTF_8).toLowerCase().contains("already exists");
+    }
+
+    private static boolean isAlreadyExists(String body) {
+        return body != null && body.toLowerCase().contains("already exists");
     }
 
     private static String readError(String body) {
