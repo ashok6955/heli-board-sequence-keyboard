@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/keyboard_frame_bg"
+    android:orientation="vertical"
+    android:paddingTop="0dp"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/shortcut_strip_bg"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="5dp">
+
+        <Button
+            android:id="@+id/whatsappShortcut"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/top_icon_bg"
+            android:text="@string/shortcut_whatsapp"
+            android:textAllCaps="false"
+            android:textColor="@color/shortcut_chip_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/arattaiShortcut"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/top_icon_bg"
+            android:text="@string/shortcut_arattai"
+            android:textAllCaps="false"
+            android:textColor="@color/shortcut_chip_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/textShortcut"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/top_icon_bg"
+            android:text="@string/shortcut_text"
+            android:textAllCaps="false"
+            android:textColor="@color/shortcut_chip_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/textTwoShortcut"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/top_icon_bg"
+            android:text="@string/shortcut_text_two"
+            android:textAllCaps="false"
+            android:textColor="@color/shortcut_chip_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/chartShortcut"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/top_icon_bg"
+            android:text="@string/shortcut_chart"
+            android:textAllCaps="false"
+            android:textColor="@color/shortcut_chip_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/keyboardStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="0dp"
+        android:paddingStart="6dp"
+        android:text="@string/no_images_loaded"
+        android:textColor="@color/shortcut_chip_text"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/keyboardHelper"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="0dp"
+        android:paddingStart="6dp"
+        android:text="@string/keyboard_setup_hint"
+        android:textColor="@color/shortcut_chip_text"
+        android:textSize="10sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/rowOne"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:gravity="center"
+        android:orientation="horizontal" />
+
+    <LinearLayout
+        android:id="@+id/rowTwo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal" />
+
+    <LinearLayout
+        android:id="@+id/rowThree"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:layout_marginTop="1dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <Button
+            android:id="@+id/modeButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_margin="1dp"
+            android:layout_weight="1.2"
+            android:background="@drawable/key_round_accent_bg"
+            android:text="@string/mode_symbols"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp" />
+
+        <Button
+            android:id="@+id/emojiButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_margin="1dp"
+            android:layout_weight="0.95"
+            android:background="@drawable/key_round_bg"
+            android:text="@string/emoji_key"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp" />
+
+        <Button
+            android:id="@+id/spaceButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_margin="1dp"
+            android:layout_weight="7.2"
+            android:background="@drawable/space_key_bg"
+            android:text="@string/space_key"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/commaButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_margin="1dp"
+            android:layout_weight="0.7"
+            android:background="@drawable/key_pill_accent_bg"
+            android:text=","
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/periodButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_margin="1dp"
+            android:layout_weight="0.7"
+            android:background="@drawable/key_pill_accent_bg"
+            android:text="."
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/enterButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_margin="1dp"
+            android:layout_weight="1.2"
+            android:background="@drawable/key_round_accent_bg"
+            android:text="&#x21B5;"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp" />
+    </LinearLayout>
+
+</LinearLayout>

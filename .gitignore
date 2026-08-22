@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+app/.idea/
+*.iml
+local.properties
+release-key.jks
+tmp/
+vendor/
