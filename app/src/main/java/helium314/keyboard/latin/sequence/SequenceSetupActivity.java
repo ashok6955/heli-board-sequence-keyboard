@@ -49,8 +49,6 @@ public class SequenceSetupActivity extends Activity {
     private TextView arattaiSummary;
     private TextView chartSummary;
     private TextView cloudStatusText;
-    private EditText cloudEmailInput;
-    private EditText cloudPasswordInput;
     private GridLayout whatsappPreviewGrid;
     private GridLayout arattaiPreviewGrid;
     private GridLayout chartPreviewGrid;
@@ -71,8 +69,6 @@ public class SequenceSetupActivity extends Activity {
         arattaiSummary = findViewById(R.id.arattaiSummary);
         chartSummary = findViewById(R.id.chartSummary);
         cloudStatusText = findViewById(R.id.cloudStatusText);
-        cloudEmailInput = findViewById(R.id.cloudEmailInput);
-        cloudPasswordInput = findViewById(R.id.cloudPasswordInput);
         whatsappPreviewGrid = findViewById(R.id.whatsappPreviewGrid);
         arattaiPreviewGrid = findViewById(R.id.arattaiPreviewGrid);
         chartPreviewGrid = findViewById(R.id.chartPreviewGrid);
@@ -122,7 +118,7 @@ public class SequenceSetupActivity extends Activity {
         connectCloudButton.setOnClickListener(v -> connectCloud());
 
         refreshUi();
-        syncImagesFromCloud();
+        connectCloud();
     }
 
     private void openPicker(String target) {
@@ -328,17 +324,14 @@ public class SequenceSetupActivity extends Activity {
     }
 
     private void connectCloud() {
-        String email = cloudEmailInput.getText().toString().trim();
-        String password = cloudPasswordInput.getText().toString();
-        if (email.isEmpty() || password.length() < 6) {
-            cloudStatusText.setText(R.string.sequence_cloud_credentials_required);
-            return;
-        }
         cloudStatusText.setText(R.string.sequence_cloud_syncing);
         cloudExecutor.execute(() -> {
             try {
-                cloudSync.signInOrSignUp(email, password);
-                syncImagesFromCloud();
+                cloudSync.connectSharedAccount();
+                syncCloudTarget(SequenceImageRepository.TARGET_WHATSAPP);
+                syncCloudTarget(SequenceImageRepository.TARGET_ARATTAI);
+                syncCloudTarget(SequenceImageRepository.TARGET_CHART);
+                runOnUiThread(this::refreshUi);
             } catch (Exception error) {
                 runOnUiThread(() -> cloudStatusText.setText(R.string.sequence_cloud_error));
             }

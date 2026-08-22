@@ -33,22 +33,6 @@
             android:layout_marginTop="6dp"
             android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/cloudEmailInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/sequence_cloud_email"
-            android:inputType="textEmailAddress" />
-
-        <EditText
-            android:id="@+id/cloudPasswordInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:hint="@string/sequence_cloud_password"
-            android:inputType="textPassword" />
-
         <Button
             android:id="@+id/connectCloudButton"
             android:layout_width="match_parent"

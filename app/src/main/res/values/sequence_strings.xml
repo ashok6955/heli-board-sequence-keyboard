@@ -8,10 +8,7 @@
     <string name="sequence_cloud_not_connected">Cloud not connected: this phone is using its local random queue</string>
     <string name="sequence_cloud_syncing">Cloud syncing new images…</string>
     <string name="sequence_cloud_error">Cloud sync failed. Local images are still safe.</string>
-    <string name="sequence_cloud_email">Cloud email</string>
-    <string name="sequence_cloud_password">Cloud password</string>
-    <string name="sequence_connect_cloud">Connect Cloud</string>
-    <string name="sequence_cloud_credentials_required">Enter the same cloud email and password used on the master phone.</string>
+    <string name="sequence_connect_cloud">Connect Cloud and Sync Images</string>
     <string name="sequence_restart_sequence">Restart Sequence</string>
     <string name="sequence_clear_all">Clear All</string>
     <string name="sequence_preset_hint">OK button जो text डालेगा, वह यहाँ लिखें.</string>
