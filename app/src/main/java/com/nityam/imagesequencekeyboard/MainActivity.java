@@ -24,11 +24,15 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
     private static final int REQUEST_PICK_IMAGES = 1001;
 
     private ImageSequenceRepository repository;
+    private CloudSyncManager cloudSync;
+    private final ExecutorService cloudExecutor = Executors.newSingleThreadExecutor();
     private ArrayAdapter<String> adapter;
     private TextView statusText;
     private TextView helperText;
@@ -37,6 +41,9 @@ public class MainActivity extends AppCompatActivity {
     private TextView chartSummary;
     private EditText presetTextInput;
     private EditText presetTextTwoInput;
+    private EditText cloudEmailInput;
+    private EditText cloudPasswordInput;
+    private TextView cloudStatusText;
     private String activeTarget = ImageSequenceRepository.TARGET_WHATSAPP;
 
     @Override
@@ -45,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         repository = new ImageSequenceRepository(this);
+        cloudSync = new CloudSyncManager(this);
         statusText = findViewById(R.id.statusText);
         helperText = findViewById(R.id.helperText);
         whatsappSummary = findViewById(R.id.whatsappSummary);
@@ -52,6 +60,9 @@ public class MainActivity extends AppCompatActivity {
         chartSummary = findViewById(R.id.chartSummary);
         presetTextInput = findViewById(R.id.presetTextInput);
         presetTextTwoInput = findViewById(R.id.presetTextTwoInput);
+        cloudEmailInput = findViewById(R.id.cloudEmailInput);
+        cloudPasswordInput = findViewById(R.id.cloudPasswordInput);
+        cloudStatusText = findViewById(R.id.cloudStatusText);
         ListView listView = findViewById(R.id.imageList);
         Button addWhatsAppButton = findViewById(R.id.addWhatsAppImagesButton);
         Button clearWhatsAppButton = findViewById(R.id.clearWhatsAppImagesButton);
@@ -63,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
         Button savePresetTwoButton = findViewById(R.id.savePresetTwoButton);
         Button resetButton = findViewById(R.id.resetSequenceButton);
         Button clearAllButton = findViewById(R.id.clearAllButton);
+        Button cloudConnectButton = findViewById(R.id.cloudConnectButton);
 
         adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
         listView.setAdapter(adapter);
@@ -93,6 +105,7 @@ public class MainActivity extends AppCompatActivity {
             refreshUi();
             Toast.makeText(this, R.string.images_cleared, Toast.LENGTH_SHORT).show();
         });
+        cloudConnectButton.setOnClickListener(v -> connectCloud());
 
         refreshUi();
     }
@@ -143,6 +156,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (!savedNames.isEmpty()) {
             repository.addImages(activeTarget, savedNames);
+            uploadImagesToCloud(activeTarget, savedNames);
             refreshUi();
             Toast.makeText(this, getString(R.string.images_added_to_target, savedNames.size(), displayName(activeTarget)), Toast.LENGTH_SHORT).show();
         } else {
@@ -199,6 +213,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshUi() {
+        if (!cloudSync.isSignedIn()) {
+            cloudStatusText.setText(R.string.cloud_not_connected);
+        }
         String presetText = repository.getPresetText();
         String presetTextTwo = repository.getPresetTextTwo();
         if (!presetText.equals(presetTextInput.getText().toString())) {
@@ -237,6 +254,87 @@ public class MainActivity extends AppCompatActivity {
                 ? getString(R.string.no_preset_saved)
                 : getString(R.string.preset_ready);
         helperText.setText(getString(R.string.keyboard_hint, presetState));
+    }
+
+    private void connectCloud() {
+        String email = cloudEmailInput.getText().toString().trim();
+        String password = cloudPasswordInput.getText().toString();
+        if (email.isEmpty() || password.length() < 6) {
+            Toast.makeText(this, "Enter an email and a password of at least 6 characters", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        cloudStatusText.setText(R.string.cloud_syncing);
+        cloudExecutor.execute(() -> {
+            try {
+                String status = cloudSync.signInOrSignUp(email, password);
+                runOnUiThread(() -> {
+                    cloudStatusText.setText(status);
+                    if (cloudSync.isSignedIn()) {
+                        syncAllTargets();
+                    }
+                });
+            } catch (Exception error) {
+                showCloudError(error);
+            }
+        });
+    }
+
+    private void uploadImagesToCloud(String target, List<String> fileNames) {
+        if (!cloudSync.isSignedIn()) {
+            return;
+        }
+        cloudStatusText.setText(R.string.cloud_syncing);
+        cloudExecutor.execute(() -> {
+            try {
+                for (String fileName : fileNames) {
+                    cloudSync.uploadImage(target, new File(repository.getImageDir(), fileName), fileName);
+                }
+                syncAllTargets();
+            } catch (Exception error) {
+                showCloudError(error);
+            }
+        });
+    }
+
+    private void syncAllTargets() {
+        if (!cloudSync.isSignedIn()) {
+            return;
+        }
+        cloudExecutor.execute(() -> {
+            try {
+                syncTarget(ImageSequenceRepository.TARGET_WHATSAPP);
+                syncTarget(ImageSequenceRepository.TARGET_ARATTAI);
+                syncTarget(ImageSequenceRepository.TARGET_CHART);
+                runOnUiThread(() -> {
+                    cloudStatusText.setText("Cloud connected. Images are shared across phones.");
+                    refreshUi();
+                });
+            } catch (Exception error) {
+                showCloudError(error);
+            }
+        });
+    }
+
+    private void syncTarget(String target) throws Exception {
+        List<CloudSyncManager.CloudImage> cloudImages = cloudSync.syncTarget(target, repository.getImageDir());
+        List<String> names = new ArrayList<>();
+        for (CloudSyncManager.CloudImage image : cloudImages) {
+            names.add(image.fileName());
+        }
+        repository.saveImageNames(target, names);
+    }
+
+    private void showCloudError(Exception error) {
+        runOnUiThread(() -> {
+            cloudStatusText.setText(getString(R.string.cloud_sync_failed, error.getMessage()));
+            Toast.makeText(this, getString(R.string.cloud_sync_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        cloudExecutor.shutdownNow();
+        super.onDestroy();
     }
 
     private String buildSummary(String target, String label) {

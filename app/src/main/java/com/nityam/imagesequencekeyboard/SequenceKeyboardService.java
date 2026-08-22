@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.KeyEvent;
@@ -24,6 +26,8 @@ import androidx.core.view.inputmethod.InputContentInfoCompat;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class SequenceKeyboardService extends InputMethodService {
     private static final String PACKAGE_WHATSAPP = "com.whatsapp";
@@ -42,6 +46,9 @@ public class SequenceKeyboardService extends InputMethodService {
     };
 
     private ImageSequenceRepository repository;
+    private CloudSyncManager cloudSync;
+    private final ExecutorService cloudExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private TextView statusText;
     private TextView helperText;
     private Button whatsappShortcut;
@@ -66,6 +73,7 @@ public class SequenceKeyboardService extends InputMethodService {
     public void onCreate() {
         super.onCreate();
         repository = new ImageSequenceRepository(this);
+        cloudSync = new CloudSyncManager(this);
     }
 
     @Override
@@ -327,7 +335,30 @@ public class SequenceKeyboardService extends InputMethodService {
     }
 
     private void sendNextImage(String target, String packageName) {
+        if (cloudSync.isSignedIn()) {
+            Toast.makeText(this, "Getting the next shared image…", Toast.LENGTH_SHORT).show();
+            cloudExecutor.execute(() -> {
+                try {
+                    CloudSyncManager.CloudImage cloudImage = cloudSync.reserveNext(target, repository.getImageDir());
+                    File file = new File(repository.getImageDir(), cloudImage.fileName());
+                    mainHandler.post(() -> deliverImage(file, target, packageName, cloudImage.reservationId));
+                } catch (Exception error) {
+                    mainHandler.post(() -> Toast.makeText(this, "Cloud image error: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            });
+            return;
+        }
+
         File imageFile = repository.getNextImageFile(target);
+        if (imageFile == null || !imageFile.exists()) {
+            Toast.makeText(this, getString(R.string.no_more_images_for_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
+            refreshKeyboardUi();
+            return;
+        }
+        deliverImage(imageFile, target, packageName, 0);
+    }
+
+    private void deliverImage(File imageFile, String target, String packageName, long reservationId) {
         if (imageFile == null || !imageFile.exists()) {
             Toast.makeText(this, getString(R.string.no_more_images_for_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
             refreshKeyboardUi();
@@ -366,9 +397,25 @@ public class SequenceKeyboardService extends InputMethodService {
             return;
         }
 
-        repository.advanceLooping(target);
+        if (reservationId > 0) {
+            cloudExecutor.execute(() -> {
+                try {
+                    cloudSync.markHandedOff(reservationId);
+                } catch (Exception ignored) {
+                    // The reservation is already durable; the delivery marker is only informational.
+                }
+            });
+        } else {
+            repository.advanceLooping(target);
+        }
         refreshKeyboardUi();
         Toast.makeText(this, getString(R.string.image_sent_to_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onDestroy() {
+        cloudExecutor.shutdownNow();
+        super.onDestroy();
     }
 
     private boolean launchShareFlow(Uri contentUri, String mimeType, String packageName, String label) {

@@ -6,6 +6,13 @@
     <string name="app_subtitle">Type normally, with separate Business, Normal, and Chart image backends plus two text shortcuts.</string>
     <string name="no_images_loaded">No images loaded</string>
     <string name="setup_hint">Upload separate images for Business, Normal, and Chart, then enable the keyboard.</string>
+    <string name="cloud_title">Shared Cloud Sync</string>
+    <string name="cloud_hint">Use the same email and password on every phone. Images and random rounds will then stay shared.</string>
+    <string name="cloud_email_hint">Cloud email</string>
+    <string name="cloud_password_hint">Cloud password</string>
+    <string name="cloud_connect">Connect Cloud</string>
+    <string name="cloud_not_connected">Cloud is not connected</string>
+    <string name="cloud_syncing">Syncing cloud images…</string>
     <string name="keyboard_setup_hint">Open the app first and upload separate images for each backend.</string>
     <string name="keyboard_hint">Switch to this keyboard inside a supported chat box. %1$s</string>
     <string name="tap_send_image">Tap B, N, or C to use the next backend image.</string>
@@ -27,6 +34,7 @@
     <string name="images_cleared">All backend images removed</string>
     <string name="images_added_to_target">%1$d images added to %2$s</string>
     <string name="images_add_failed">Images could not be imported</string>
+    <string name="cloud_sync_failed">Cloud sync failed: %1$s</string>
     <string name="no_more_images_for_target">No more images left for %1$s</string>
     <string name="editor_not_ready">Keyboard is not attached to an editor yet</string>
     <string name="target_not_supported">This app does not accept image content from keyboards.</string>
