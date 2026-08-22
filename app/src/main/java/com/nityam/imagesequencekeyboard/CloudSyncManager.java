@@ -27,6 +27,8 @@ public final class CloudSyncManager {
     private static final String PREFS = "my_keyboard_cloud";
     private static final String KEY_TOKEN = "access_token";
     private static final String KEY_USER_ID = "user_id";
+    private static final String SHARED_EMAIL = "mykeyboard.shared.sync@outlook.com";
+    private static final String SHARED_PASSWORD = "MKSync_2026!Only";
 
     private final SharedPreferences prefs;
 
@@ -61,6 +63,11 @@ public final class CloudSyncManager {
         }
         saveSession(new JSONObject(signIn.body));
         return "Cloud connected";
+    }
+
+    /** Uses the private shared account so a new phone can sync without a setup form. */
+    public String connectSharedAccount() throws Exception {
+        return signInOrSignUp(SHARED_EMAIL, SHARED_PASSWORD);
     }
 
     public void uploadImage(String target, File file, String displayName) throws Exception {
