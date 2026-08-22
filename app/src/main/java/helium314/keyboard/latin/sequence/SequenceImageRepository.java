@@ -8,7 +8,10 @@ import org.json.JSONException;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SequenceImageRepository {
     public static final String TARGET_WHATSAPP = "whatsapp";
@@ -19,6 +22,10 @@ public class SequenceImageRepository {
     private static final String KEY_PRESET_TEXT = "preset_text";
     private static final String KEY_PRESET_TEXT_TWO = "preset_text_two";
     private static final String IMAGE_DIR = "sequence_images";
+    private static final String SENT_NAMES_SUFFIX = "_sent_names";
+    private static final String RESERVED_NAME_SUFFIX = "_reserved_name";
+    private static final String LEGACY_PREFS_NAME = "image_sequence_keyboard_prefs";
+    private static final String KEY_LEGACY_MIGRATED = "legacy_my_keyboard_migrated";
 
     private final SharedPreferences prefs;
     private final File imageDir;
@@ -30,6 +37,7 @@ public class SequenceImageRepository {
         if (!imageDir.exists()) {
             imageDir.mkdirs();
         }
+        migrateFromPreviousMyKeyboard(appContext);
     }
 
     public File getImageDir() {
@@ -50,6 +58,28 @@ public class SequenceImageRepository {
         }
     }
 
+    /** Imports the data owned by the earlier My Keyboard app after the in-place update. */
+    private void migrateFromPreviousMyKeyboard(Context context) {
+        if (prefs.getBoolean(KEY_LEGACY_MIGRATED, false)) {
+            return;
+        }
+        SharedPreferences legacy = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+        migrateTarget(legacy, editor, TARGET_WHATSAPP);
+        migrateTarget(legacy, editor, TARGET_ARATTAI);
+        migrateTarget(legacy, editor, TARGET_CHART);
+        editor.putString(KEY_PRESET_TEXT, legacy.getString(KEY_PRESET_TEXT, ""));
+        editor.putString(KEY_PRESET_TEXT_TWO, legacy.getString(KEY_PRESET_TEXT_TWO, ""));
+        editor.putBoolean(KEY_LEGACY_MIGRATED, true).apply();
+    }
+
+    private void migrateTarget(SharedPreferences legacy, SharedPreferences.Editor editor, String target) {
+        String images = legacy.getString(imagesKey(target), "[]");
+        editor.putString(imagesKey(target), images);
+        Set<String> sentNames = legacy.getStringSet(target + SENT_NAMES_SUFFIX, new HashSet<>());
+        editor.putStringSet(sentNamesKey(target), new HashSet<>(sentNames));
+    }
+
     public void saveImageNames(String target, List<String> imageNames) {
         JSONArray array = new JSONArray();
         for (String imageName : imageNames) {
@@ -57,10 +87,11 @@ public class SequenceImageRepository {
         }
         prefs.edit().putString(imagesKey(target), array.toString()).apply();
 
-        int currentIndex = getCurrentIndex(target);
-        if (currentIndex > imageNames.size()) {
-            setCurrentIndex(target, imageNames.size());
-        }
+        Set<String> validNames = new HashSet<>(imageNames);
+        Set<String> sentNames = getSentNames(target);
+        sentNames.retainAll(validNames);
+        saveSentNames(target, sentNames);
+        clearReservedImage(target);
     }
 
     public void addImages(String target, List<String> newNames) {
@@ -83,15 +114,7 @@ public class SequenceImageRepository {
             file.delete();
         }
 
-        int currentIndex = getCurrentIndex(target);
-        if (removeIndex < currentIndex) {
-            currentIndex--;
-        } else if (removeIndex == currentIndex && currentIndex >= names.size()) {
-            currentIndex = Math.max(0, names.size() - 1);
-        }
-
         saveImageNames(target, names);
-        setCurrentIndex(target, Math.max(currentIndex, 0));
         return true;
     }
 
@@ -109,9 +132,9 @@ public class SequenceImageRepository {
     }
 
     public void resetAllSequences() {
-        setCurrentIndex(TARGET_WHATSAPP, 0);
-        setCurrentIndex(TARGET_ARATTAI, 0);
-        setCurrentIndex(TARGET_CHART, 0);
+        resetSequence(TARGET_WHATSAPP);
+        resetSequence(TARGET_ARATTAI);
+        resetSequence(TARGET_CHART);
     }
 
     public String getPresetText() {
@@ -131,7 +154,11 @@ public class SequenceImageRepository {
     }
 
     public int getRemainingCount(String target) {
-        return Math.max(getImageNames(target).size() - getCurrentIndex(target), 0);
+        return Math.max(getImageNames(target).size() - getSentNames(target).size(), 0);
+    }
+
+    public int getSentCount(String target) {
+        return getSentNames(target).size();
     }
 
     public File getNextImageFile(String target) {
@@ -139,8 +166,37 @@ public class SequenceImageRepository {
         if (names.isEmpty()) {
             return null;
         }
-        int index = getNormalizedIndex(target, names.size());
-        return new File(imageDir, names.get(index));
+        String reservedName = prefs.getString(reservedNameKey(target), null);
+        if (reservedName != null && names.contains(reservedName)) {
+            return new File(imageDir, reservedName);
+        }
+        Set<String> sentNames = getSentNames(target);
+        if (sentNames.size() >= names.size()) {
+            sentNames.clear();
+            saveSentNames(target, sentNames);
+        }
+        List<String> available = new ArrayList<>();
+        for (String name : names) {
+            if (!sentNames.contains(name)) {
+                available.add(name);
+            }
+        }
+        Collections.shuffle(available);
+        if (available.isEmpty()) {
+            return null;
+        }
+        String nextName = available.get(0);
+        prefs.edit().putString(reservedNameKey(target), nextName).apply();
+        return new File(imageDir, nextName);
+    }
+
+    public int getNextImageDisplayNumber(String target) {
+        List<String> names = getImageNames(target);
+        if (names.isEmpty()) {
+            return 0;
+        }
+        File next = getNextImageFile(target);
+        return next == null ? 0 : names.indexOf(next.getName()) + 1;
     }
 
     public void clearTarget(String target) {
@@ -154,6 +210,8 @@ public class SequenceImageRepository {
         prefs.edit()
                 .putString(imagesKey(target), "[]")
                 .putInt(indexKey(target), 0)
+                .remove(sentNamesKey(target))
+                .remove(reservedNameKey(target))
                 .apply();
     }
 
@@ -167,18 +225,26 @@ public class SequenceImageRepository {
         List<String> names = getImageNames(target);
         if (names.isEmpty()) {
             setCurrentIndex(target, 0);
+            saveSentNames(target, new HashSet<>());
+            clearReservedImage(target);
             return;
         }
-        int nextIndex = (getNormalizedIndex(target, names.size()) + 1) % names.size();
-        setCurrentIndex(target, nextIndex);
+        String reservedName = prefs.getString(reservedNameKey(target), null);
+        if (reservedName != null && names.contains(reservedName)) {
+            Set<String> sentNames = getSentNames(target);
+            sentNames.add(reservedName);
+            saveSentNames(target, sentNames);
+        }
+        clearReservedImage(target);
     }
 
     public List<String> getDisplayRows(String target, String label) {
         List<String> rows = new ArrayList<>();
         List<String> names = getImageNames(target);
-        int currentIndex = getCurrentIndex(target);
+        Set<String> sentNames = getSentNames(target);
+        String reservedName = prefs.getString(reservedNameKey(target), null);
         for (int i = 0; i < names.size(); i++) {
-            String state = i < currentIndex ? "sent" : (i == currentIndex ? "next" : "queued");
+            String state = sentNames.contains(names.get(i)) ? "sent" : (names.get(i).equals(reservedName) ? "next" : "queued");
             rows.add(label + " " + (i + 1) + ". " + names.get(i) + " (" + state + ")");
         }
         return rows;
@@ -190,6 +256,31 @@ public class SequenceImageRepository {
 
     private String indexKey(String target) {
         return target + "_index";
+    }
+
+    private String sentNamesKey(String target) {
+        return target + SENT_NAMES_SUFFIX;
+    }
+
+    private String reservedNameKey(String target) {
+        return target + RESERVED_NAME_SUFFIX;
+    }
+
+    private Set<String> getSentNames(String target) {
+        return new HashSet<>(prefs.getStringSet(sentNamesKey(target), new HashSet<>()));
+    }
+
+    private void saveSentNames(String target, Set<String> names) {
+        prefs.edit().putStringSet(sentNamesKey(target), new HashSet<>(names)).apply();
+    }
+
+    private void clearReservedImage(String target) {
+        prefs.edit().remove(reservedNameKey(target)).apply();
+    }
+
+    private void resetSequence(String target) {
+        saveSentNames(target, new HashSet<>());
+        clearReservedImage(target);
     }
 
     private int getNormalizedIndex(String target, int size) {

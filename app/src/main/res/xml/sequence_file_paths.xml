@@ -3,4 +3,7 @@
     <files-path
         name="sequence_images"
         path="sequence_images/" />
+    <cache-path
+        name="sequence_send"
+        path="sequence_send/" />
 </paths>

@@ -10,12 +10,22 @@ plugins {
 android {
     compileSdk = 35
 
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("../../release-key.jks")
+            storePassword = "release123"
+            keyAlias = "imagesequence"
+            keyPassword = "release123"
+        }
+    }
+
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        // Keep the existing id so Android treats HeliBoard as an in-place My Keyboard update.
+        applicationId = "com.nityam.imagesequencekeyboard"
         minSdk = 21
         targetSdk = 35
-        versionCode = 3901
-        versionName = "3.9"
+        versionCode = 4
+        versionName = "3.0-heli"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -29,6 +39,7 @@ android {
             isShrinkResources = false
             isDebuggable = false
             isJniDebuggable = false
+            signingConfig = signingConfigs.getByName("release")
         }
         create("nouserlib") { // same as release, but does not allow the user to provide a library
             isMinifyEnabled = true
@@ -54,7 +65,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
         }
-        base.archivesBaseName = "HeliBoard_" + defaultConfig.versionName
+        base.archivesBaseName = "MyKeyboard_" + defaultConfig.versionName
         // got a little too big for GitHub after some dependency upgrades, so we remove the largest dictionary
         androidComponents.onVariants { variant: ApplicationVariant ->
             if (variant.buildType == "debug") {
@@ -104,9 +115,21 @@ android {
     }
 
     namespace = "helium314.keyboard.latin"
+    sourceSets {
+        getByName("main").java.srcDir("../../../app/src/main/java")
+    }
     lint {
         abortOnError = true
     }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    exclude(
+        "com/nityam/imagesequencekeyboard/MainActivity.java",
+        "com/nityam/imagesequencekeyboard/SequenceKeyboardService.java",
+        "com/nityam/imagesequencekeyboard/ImageSequenceRepository.java",
+        "com/nityam/imagesequencekeyboard/IntentUtils.java"
+    )
 }
 
 dependencies {
