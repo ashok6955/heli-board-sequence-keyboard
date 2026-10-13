@@ -26,10 +26,6 @@ import androidx.core.view.inputmethod.InputContentInfoCompat;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
-import com.nityam.imagesequencekeyboard.CloudSyncManager;
 import helium314.keyboard.latin.LatinIME;
 import helium314.keyboard.latin.R;
 
@@ -39,21 +35,16 @@ public class SequenceShortcutController {
 
     private final LatinIME ime;
     private final SequenceImageRepository repository;
-    private final CloudSyncManager cloudSync;
-    private final ExecutorService cloudExecutor = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private View boundRoot;
 
     public SequenceShortcutController(LatinIME ime) {
         this.ime = ime;
         this.repository = new SequenceImageRepository(ime);
-        // The prior My Keyboard update stored this session under the same package, so it reconnects silently.
-        this.cloudSync = new CloudSyncManager(ime);
     }
 
     public void bind(View root) {
         boundRoot = root;
-        bindClick(root, R.id.sequenceShortcutWhatsapp, () -> sendNextImage(SequenceImageRepository.TARGET_WHATSAPP, PACKAGE_WHATSAPP));
+        bindClick(root, R.id.sequenceShortcutWhatsapp, this::sendBusinessImage);
         bindClick(root, R.id.sequenceShortcutArattai, () -> sendNextImage(SequenceImageRepository.TARGET_ARATTAI, PACKAGE_ARATTAI));
         bindClick(root, R.id.sequenceShortcutText, () -> insertPresetText(repository.getPresetText(), R.string.sequence_no_preset_saved));
         bindClick(root, R.id.sequenceShortcutTextTwo, () -> insertPresetText(repository.getPresetTextTwo(), R.string.sequence_no_preset_two_saved));
@@ -82,22 +73,23 @@ public class SequenceShortcutController {
     }
 
     private void sendNextImage(String target, String packageName) {
-        if (cloudSync.isSignedIn()) {
-            cloudExecutor.execute(() -> {
-                try {
-                    CloudSyncManager.CloudImage cloudImage = cloudSync.reserveNext(target, repository.getImageDir());
-                    File image = new File(repository.getImageDir(), cloudImage.fileName());
-                    mainHandler.post(() -> deliverImage(image, target, packageName, cloudImage.reservationId));
-                } catch (Exception ignored) {
-                    mainHandler.post(() -> deliverImage(repository.getNextImageFile(target), target, packageName, 0));
-                }
-            });
-            return;
-        }
         deliverImage(repository.getNextImageFile(target), target, packageName, 0);
     }
 
+    private void sendBusinessImage() {
+        File fixedImage = repository.getBusinessFixedImageFile();
+        if (fixedImage != null) {
+            deliverImage(fixedImage, SequenceImageRepository.TARGET_WHATSAPP, PACKAGE_WHATSAPP, 0, false);
+            return;
+        }
+        sendNextImage(SequenceImageRepository.TARGET_WHATSAPP, PACKAGE_WHATSAPP);
+    }
+
     private void deliverImage(File imageFile, String target, String packageName, long reservationId) {
+        deliverImage(imageFile, target, packageName, reservationId, true);
+    }
+
+    private void deliverImage(File imageFile, String target, String packageName, long reservationId, boolean advanceSequence) {
         if (imageFile == null || !imageFile.exists()) {
             Toast.makeText(ime, ime.getString(R.string.sequence_no_more_images_for_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
             return;
@@ -140,21 +132,17 @@ public class SequenceShortcutController {
             return;
         }
 
-        if (reservationId > 0) {
-            cloudExecutor.execute(() -> {
-                try {
-                    cloudSync.markHandedOff(reservationId);
-                } catch (Exception ignored) {
-                    // The reservation remains server-side and cannot be selected again in this round.
-                }
-            });
-        } else {
+        if (advanceSequence) {
             repository.advanceLooping(target);
         }
         if (boundRoot != null) {
             updateStatus(boundRoot);
         }
         Toast.makeText(ime, ime.getString(R.string.sequence_image_sent_to_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * ime.getResources().getDisplayMetrics().density);
     }
 
     private File prepareOutboundFile(File imageFile, String packageName, int displayNumber) {

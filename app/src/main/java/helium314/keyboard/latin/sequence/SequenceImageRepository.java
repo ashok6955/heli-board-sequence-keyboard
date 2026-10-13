@@ -21,6 +21,7 @@ public class SequenceImageRepository {
     private static final String PREFS_NAME = "sequence_shortcuts_prefs";
     private static final String KEY_PRESET_TEXT = "preset_text";
     private static final String KEY_PRESET_TEXT_TWO = "preset_text_two";
+    private static final String KEY_BUSINESS_FIXED_IMAGE = "business_fixed_image";
     private static final String IMAGE_DIR = "sequence_images";
     private static final String SENT_NAMES_SUFFIX = "_sent_names";
     private static final String RESERVED_NAME_SUFFIX = "_reserved_name";
@@ -202,6 +203,29 @@ public class SequenceImageRepository {
         prefs.edit().putString(KEY_PRESET_TEXT_TWO, presetText == null ? "" : presetText).apply();
     }
 
+    /** B can either rotate through its local queue or always send one selected QR. */
+    public String getBusinessFixedImage() {
+        String imageName = prefs.getString(KEY_BUSINESS_FIXED_IMAGE, "");
+        return getImageNames(TARGET_WHATSAPP).contains(imageName) ? imageName : "";
+    }
+
+    public void setBusinessFixedImage(String imageName) {
+        if (imageName == null || !getImageNames(TARGET_WHATSAPP).contains(imageName)) {
+            prefs.edit().remove(KEY_BUSINESS_FIXED_IMAGE).apply();
+            return;
+        }
+        prefs.edit().putString(KEY_BUSINESS_FIXED_IMAGE, imageName).apply();
+    }
+
+    public boolean isBusinessAutoMode() {
+        return getBusinessFixedImage().isEmpty();
+    }
+
+    public File getBusinessFixedImageFile() {
+        String imageName = getBusinessFixedImage();
+        return imageName.isEmpty() ? null : new File(imageDir, imageName);
+    }
+
     public int getRemainingCount(String target) {
         return Math.max(getImageNames(target).size() - getSentNames(target).size(), 0);
     }
@@ -262,6 +286,9 @@ public class SequenceImageRepository {
                 .remove(sentNamesKey(target))
                 .remove(reservedNameKey(target))
                 .apply();
+        if (TARGET_WHATSAPP.equals(target)) {
+            prefs.edit().remove(KEY_BUSINESS_FIXED_IMAGE).apply();
+        }
     }
 
     public void clearAll() {

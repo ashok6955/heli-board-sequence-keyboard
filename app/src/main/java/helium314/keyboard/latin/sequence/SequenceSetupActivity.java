@@ -12,7 +12,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
-import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridLayout;
@@ -31,26 +30,18 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
-import com.nityam.imagesequencekeyboard.CloudSyncManager;
 import helium314.keyboard.latin.R;
 import helium314.keyboard.settings.SettingsActivity;
 
 public class SequenceSetupActivity extends Activity {
     private static final int REQUEST_PICK_IMAGES = 1001;
-    private static final String TAG = "MyKeyboardCloud";
-
     private SequenceImageRepository repository;
-    private CloudSyncManager cloudSync;
-    private final ExecutorService cloudExecutor = Executors.newSingleThreadExecutor();
     private TextView statusText;
     private TextView helperText;
     private TextView whatsappSummary;
     private TextView arattaiSummary;
     private TextView chartSummary;
-    private TextView cloudStatusText;
+    private TextView businessModeText;
     private GridLayout whatsappPreviewGrid;
     private GridLayout arattaiPreviewGrid;
     private GridLayout chartPreviewGrid;
@@ -64,13 +55,12 @@ public class SequenceSetupActivity extends Activity {
         setContentView(R.layout.sequence_activity_main);
 
         repository = new SequenceImageRepository(this);
-        cloudSync = new CloudSyncManager(this);
         statusText = findViewById(R.id.statusText);
         helperText = findViewById(R.id.helperText);
         whatsappSummary = findViewById(R.id.whatsappSummary);
         arattaiSummary = findViewById(R.id.arattaiSummary);
         chartSummary = findViewById(R.id.chartSummary);
-        cloudStatusText = findViewById(R.id.cloudStatusText);
+        businessModeText = findViewById(R.id.businessModeText);
         TextView appVersionText = findViewById(R.id.appVersionText);
         appVersionText.setText(getInstalledVersionLabel());
         whatsappPreviewGrid = findViewById(R.id.whatsappPreviewGrid);
@@ -89,7 +79,8 @@ public class SequenceSetupActivity extends Activity {
         Button resetButton = findViewById(R.id.resetSequenceButton);
         Button clearAllButton = findViewById(R.id.clearAllButton);
         Button openKeyboardSettingsButton = findViewById(R.id.openKeyboardSettingsButton);
-        Button connectCloudButton = findViewById(R.id.connectCloudButton);
+        Button setBusinessAutoButton = findViewById(R.id.setBusinessAutoButton);
+        Button chooseBusinessFixedButton = findViewById(R.id.chooseBusinessFixedButton);
 
         addWhatsAppButton.setOnClickListener(v -> openPicker(SequenceImageRepository.TARGET_WHATSAPP));
         clearWhatsAppButton.setOnClickListener(v -> clearTarget(SequenceImageRepository.TARGET_WHATSAPP, R.string.sequence_whatsapp_label));
@@ -119,10 +110,14 @@ public class SequenceSetupActivity extends Activity {
         });
         openKeyboardSettingsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
-        connectCloudButton.setOnClickListener(v -> connectCloud());
+        setBusinessAutoButton.setOnClickListener(v -> {
+            repository.setBusinessFixedImage(null);
+            refreshUi();
+            Toast.makeText(this, R.string.sequence_business_auto_enabled, Toast.LENGTH_SHORT).show();
+        });
+        chooseBusinessFixedButton.setOnClickListener(v -> chooseBusinessFixedImage());
 
         refreshUi();
-        connectCloud();
     }
 
     private void openPicker(String target) {
@@ -171,7 +166,6 @@ public class SequenceSetupActivity extends Activity {
 
         if (!savedNames.isEmpty()) {
             repository.addImages(activeTarget, savedNames);
-            uploadImagesToCloud(activeTarget, savedNames);
             refreshUi();
             Toast.makeText(this, getString(R.string.sequence_images_added_to_target, savedNames.size(), displayName(activeTarget)), Toast.LENGTH_SHORT).show();
         } else {
@@ -254,9 +248,11 @@ public class SequenceSetupActivity extends Activity {
     }
 
     private void refreshUi() {
-        cloudStatusText.setText(cloudSync.isSignedIn()
-                ? R.string.sequence_cloud_connected
-                : R.string.sequence_cloud_not_connected);
+        String fixedBusinessImage = repository.getBusinessFixedImage();
+        businessModeText.setText(fixedBusinessImage.isEmpty()
+                ? getString(R.string.sequence_business_auto_status)
+                : getString(R.string.sequence_business_fixed_status,
+                repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).indexOf(fixedBusinessImage) + 1));
         String presetText = repository.getPresetText();
         String presetTextTwo = repository.getPresetTextTwo();
         if (!presetText.equals(presetTextInput.getText().toString())) {
@@ -292,76 +288,24 @@ public class SequenceSetupActivity extends Activity {
         helperText.setText(getString(R.string.sequence_keyboard_hint, presetState));
     }
 
-    private void uploadImagesToCloud(String target, List<String> names) {
-        if (!cloudSync.isSignedIn()) {
+    private void chooseBusinessFixedImage() {
+        List<String> names = repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP);
+        if (names.isEmpty()) {
+            Toast.makeText(this, R.string.sequence_no_images_loaded, Toast.LENGTH_SHORT).show();
             return;
         }
-        cloudStatusText.setText(R.string.sequence_cloud_syncing);
-        cloudExecutor.execute(() -> {
-            try {
-                for (String name : names) {
-                    cloudSync.uploadImage(target, new File(repository.getImageDir(), name), name);
-                }
-                runOnUiThread(this::refreshUi);
-            } catch (Exception error) {
-                runOnUiThread(() -> cloudStatusText.setText(R.string.sequence_cloud_error));
-            }
-        });
-    }
-
-    /** A newly installed phone downloads the master phone's image lists without re-uploading them. */
-    private void syncImagesFromCloud() {
-        if (!cloudSync.isSignedIn()) {
-            return;
+        String[] options = new String[names.size()];
+        for (int index = 0; index < names.size(); index++) {
+            options[index] = getString(R.string.sequence_picker_item, index + 1);
         }
-        cloudStatusText.setText(R.string.sequence_cloud_syncing);
-        cloudExecutor.execute(() -> {
-            try {
-                syncCloudTarget(SequenceImageRepository.TARGET_WHATSAPP);
-                syncCloudTarget(SequenceImageRepository.TARGET_ARATTAI);
-                syncCloudTarget(SequenceImageRepository.TARGET_CHART);
-                runOnUiThread(this::refreshUi);
-            } catch (Exception error) {
-                runOnUiThread(() -> cloudStatusText.setText(R.string.sequence_cloud_error));
-            }
-        });
-    }
-
-    private void connectCloud() {
-        cloudStatusText.setText(R.string.sequence_cloud_syncing);
-        cloudExecutor.execute(() -> {
-            try {
-                cloudSync.connectSharedAccount();
-                // Preserve the images from the pre-HeliBoard version before the first cloud sync.
-                repository.recoverLegacyImagesIfNeeded();
-                backupTargetToCloud(SequenceImageRepository.TARGET_WHATSAPP);
-                backupTargetToCloud(SequenceImageRepository.TARGET_ARATTAI);
-                backupTargetToCloud(SequenceImageRepository.TARGET_CHART);
-                syncCloudTarget(SequenceImageRepository.TARGET_WHATSAPP);
-                syncCloudTarget(SequenceImageRepository.TARGET_ARATTAI);
-                syncCloudTarget(SequenceImageRepository.TARGET_CHART);
-                runOnUiThread(this::refreshUi);
-            } catch (Exception error) {
-                Log.e(TAG, "Cloud connection or image sync failed", error);
-                runOnUiThread(() -> cloudStatusText.setText(
-                        getString(R.string.sequence_cloud_error) + " " + safeErrorMessage(error)));
-            }
-        });
-    }
-
-    /** Uploads the master's existing files once; empty phones simply skip this step and download below. */
-    private void backupTargetToCloud(String target) throws Exception {
-        for (String name : repository.getImageNames(target)) {
-            File file = new File(repository.getImageDir(), name);
-            if (file.exists() && file.length() > 0) {
-                cloudSync.uploadImage(target, file, name);
-            }
-        }
-    }
-
-    private String safeErrorMessage(Exception error) {
-        String message = error.getMessage();
-        return message == null || message.trim().isEmpty() ? "Please try again." : message;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.sequence_choose_business_qr)
+                .setItems(options, (dialog, which) -> {
+                    repository.setBusinessFixedImage(names.get(which));
+                    refreshUi();
+                    Toast.makeText(this, getString(R.string.sequence_business_fixed_enabled, which + 1), Toast.LENGTH_SHORT).show();
+                })
+                .show();
     }
 
     private String getInstalledVersionLabel() {
@@ -374,27 +318,6 @@ public class SequenceSetupActivity extends Activity {
         } catch (Exception ignored) {
             return "Installed version: unavailable";
         }
-    }
-
-    private void syncCloudTarget(String target) throws Exception {
-        List<CloudSyncManager.CloudImage> cloudImages = cloudSync.syncTarget(target, repository.getImageDir());
-        // Never let an empty or temporarily unavailable server list erase phone data.
-        if (cloudImages.isEmpty() && !repository.getImageNames(target).isEmpty()) {
-            return;
-        }
-        List<String> names = new ArrayList<>();
-        for (CloudSyncManager.CloudImage image : cloudImages) {
-            names.add(image.fileName());
-        }
-        repository.saveImageNames(target, names);
-    }
-
-    @Override
-    protected void onDestroy() {
-        // Let an in-progress image backup finish if Android recreates this setup screen.
-        // shutdownNow() interrupted uploads and left long syncs incomplete.
-        cloudExecutor.shutdown();
-        super.onDestroy();
     }
 
     private String buildSummary(String target, String label) {

@@ -2,13 +2,16 @@
 <resources>
     <string name="sequence_app_title">Sequence Setup</string>
     <string name="sequence_no_images_loaded">No images loaded</string>
-    <string name="sequence_setup_hint">Upload separate images for Business and Normal, then use the buttons in the keyboard strip.</string>
+    <string name="sequence_setup_hint">Images are saved only on this phone. Add separate images for Business and Normal, then use the keyboard buttons.</string>
     <string name="sequence_keyboard_hint">HeliBoard layout रहेगा, और shortcut row से आपका custom flow चलेगा. %1$s</string>
-    <string name="sequence_cloud_connected">Cloud connected: shared random queue is active</string>
-    <string name="sequence_cloud_not_connected">Cloud not connected: this phone is using its local random queue</string>
-    <string name="sequence_cloud_syncing">Cloud syncing new images…</string>
-    <string name="sequence_cloud_error">Cloud sync failed. Local images are still safe.</string>
-    <string name="sequence_connect_cloud">Connect Cloud and Sync Images</string>
+    <string name="sequence_choose_business_qr">Choose a Business QR to send</string>
+    <string name="sequence_picker_item">QR %1$d</string>
+    <string name="sequence_business_auto">B Auto</string>
+    <string name="sequence_choose_fixed_business">Set Fixed QR</string>
+    <string name="sequence_business_auto_status">B mode: Auto random queue</string>
+    <string name="sequence_business_fixed_status">B mode: Fixed QR %1$d</string>
+    <string name="sequence_business_auto_enabled">B is now on Auto random queue</string>
+    <string name="sequence_business_fixed_enabled">B is now fixed to QR %1$d</string>
     <string name="sequence_restart_sequence">Restart Sequence</string>
     <string name="sequence_clear_all">Clear All</string>
     <string name="sequence_preset_hint">OK button जो text डालेगा, वह यहाँ लिखें.</string>

@@ -35,21 +35,6 @@
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/cloudStatusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/connectCloudButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/sequence_connect_cloud"
-            android:textAllCaps="false" />
-
-        <TextView
             android:id="@+id/helperText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -80,6 +65,36 @@
             android:layout_marginTop="6dp"
             android:text="@string/sequence_clear_whatsapp_images"
             android:textAllCaps="false" />
+
+        <TextView
+            android:id="@+id/businessModeText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/setBusinessAutoButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/sequence_business_auto"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/chooseBusinessFixedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_choose_fixed_business"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/whatsappSummary"
