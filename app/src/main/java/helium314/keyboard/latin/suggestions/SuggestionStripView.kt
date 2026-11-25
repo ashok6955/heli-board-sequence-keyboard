@@ -166,6 +166,42 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             }
         }
         if (!isGone && !Settings.getValues().mSuggestionStripHiddenPerUserSettings) {
+            // Always-visible Sunny Tracker Auto-Copy ON/OFF toggle chip
+            try {
+                val bridgePrefs = context.getSharedPreferences("sunny_bridge_prefs", Context.MODE_PRIVATE)
+                val sunnyBtn = TextView(context).apply {
+                    textSize = 11f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setPadding(16, 6, 16, 6)
+                    gravity = android.view.Gravity.CENTER
+                    val updateChip = { enabled: Boolean ->
+                        text = if (enabled) "🔓 Auto" else "🔒 Off"
+                        setTextColor(if (enabled) Color.parseColor("#6ee7b7") else Color.parseColor("#fda4af"))
+                        val bg = GradientDrawable().apply {
+                            cornerRadius = 24f
+                            setColor(if (enabled) Color.parseColor("#064e3b") else Color.parseColor("#4c0519"))
+                            setStroke(2, if (enabled) Color.parseColor("#10b981") else Color.parseColor("#f43f5e"))
+                        }
+                        background = bg
+                    }
+                    updateChip(bridgePrefs.getBoolean("sunny_bridge_enabled", true))
+                    setOnClickListener {
+                        val next = !bridgePrefs.getBoolean("sunny_bridge_enabled", true)
+                        bridgePrefs.edit().putBoolean("sunny_bridge_enabled", next).apply()
+                        updateChip(next)
+                    }
+                }
+                val lp = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    marginEnd = 8
+                    marginStart = 4
+                }
+                pinnedKeys.addView(sunnyBtn, lp)
+            } catch (_: Throwable) {}
+
             for (pinnedKey in getPinnedToolbarKeys(context.prefs())) {
                 val button = createToolbarKey(context, pinnedKey)
                 button.layoutParams = toolbarKeyLayoutParams

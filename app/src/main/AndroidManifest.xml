@@ -125,7 +125,7 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
                 android:resource="@xml/gesture_data_path"/>
         </provider>
         <provider android:name="androidx.core.content.FileProvider"
-            android:authorities="@string/sequence_file_provider_authority"
+            android:authorities="${applicationId}.sequenceprovider"
             android:enabled="true"
             android:grantUriPermissions="true"
             android:exported="false">

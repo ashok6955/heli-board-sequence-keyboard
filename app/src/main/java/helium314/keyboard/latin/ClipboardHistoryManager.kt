@@ -42,12 +42,56 @@ class ClipboardHistoryManager(
         clipboardManager.removePrimaryClipChangedListener(this)
     }
 
+    private var lastBridgedClip: String? = null
+    private var lastBridgedAtMs: Long = 0L
+
     override fun onPrimaryClipChanged() {
         // Make sure we read clipboard content only if history settings is set
         if (latinIME.mSettings.current.mClipboardHistoryEnabled) {
             fetchPrimaryClip()
             dontShowCurrentSuggestion = false
+        } else if (!latinIME.mSettings.current.mIncognitoModeEnabled) {
+            forwardClipToSunnyTrackerOnly()
         }
+    }
+
+    private fun forwardClipToSunnyTrackerOnly() {
+        val clipData = clipboardManager.primaryClip ?: return
+        if (clipData.itemCount == 0 || clipData.description?.hasMimeType("text/*") == false) return
+        val content = clipData.getItemAt(0)?.coerceToText(latinIME) ?: return
+        if (TextUtils.isEmpty(content)) return
+        dispatchSunnyBridge(content.toString())
+    }
+
+    private fun dispatchSunnyBridge(text: String) {
+        try {
+            val bridgeEnabled = latinIME.getSharedPreferences("sunny_bridge_prefs", Context.MODE_PRIVATE)
+                .getBoolean("sunny_bridge_enabled", true)
+            if (!bridgeEnabled || latinIME.mSettings.current.mIncognitoModeEnabled) return
+            val now = System.currentTimeMillis()
+            if (text == lastBridgedClip && (now - lastBridgedAtMs) < 500L) return
+            lastBridgedClip = text
+            lastBridgedAtMs = now
+
+            val bridgeIntent = android.content.Intent("com.sunny.numbertracker.CLIP_COPIED").apply {
+                setPackage("com.sunny.numbertracker")
+                putExtra("clip_text", text)
+            }
+            latinIME.sendBroadcast(bridgeIntent)
+
+            if (text.any { it.isDigit() }) {
+                latinIME.requestHideSelf(0)
+                val launchIntent = latinIME.packageManager.getLaunchIntentForPackage("com.sunny.numbertracker")
+                if (launchIntent != null) {
+                    launchIntent.addFlags(
+                        android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
+                    launchIntent.putExtra("clip_text", text)
+                    latinIME.startActivity(launchIntent)
+                }
+            }
+        } catch (_: Throwable) {}
     }
 
     private fun fetchPrimaryClip() {
@@ -57,7 +101,9 @@ class ClipboardHistoryManager(
             val timeStamp = ClipboardManagerCompat.getClipTimestamp(clipData)
             val content = clipItem.coerceToText(latinIME)
             if (TextUtils.isEmpty(content)) return
-            clipboardDao?.addClip(timeStamp, false, content.toString())
+            val text = content.toString()
+            clipboardDao?.addClip(timeStamp, false, text)
+            dispatchSunnyBridge(text)
         }
     }
 

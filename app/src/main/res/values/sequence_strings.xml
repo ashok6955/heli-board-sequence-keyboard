@@ -19,14 +19,14 @@
     <string name="sequence_target_not_supported">This app does not accept image content directly from the keyboard.</string>
     <string name="sequence_image_sent_to_target">%1$s image sent</string>
     <string name="sequence_backend_ready_status">%1$d total backend images loaded</string>
-    <string name="sequence_keyboard_backend_status">W %1$d | A %2$d | C %3$d</string>
+    <string name="sequence_keyboard_backend_status">B %1$d | N %2$d | C %3$d</string>
     <string name="sequence_preset_text_saved">OK text saved</string>
     <string name="sequence_preset_text_two_saved">T2 text saved</string>
     <string name="sequence_no_preset_saved">OK text अभी saved नहीं है.</string>
     <string name="sequence_no_preset_two_saved">T2 text अभी saved नहीं है.</string>
     <string name="sequence_preset_ready">Text backends ready हैं.</string>
-    <string name="sequence_shortcut_whatsapp">W</string>
-    <string name="sequence_shortcut_arattai">A</string>
+    <string name="sequence_shortcut_whatsapp">B</string>
+    <string name="sequence_shortcut_arattai">N</string>
     <string name="sequence_shortcut_text">OK</string>
     <string name="sequence_shortcut_text_two">T2</string>
     <string name="sequence_shortcut_chart">C</string>
