@@ -45,6 +45,8 @@ public class SequenceSetupActivity extends Activity {
     private GridLayout chartPreviewGrid;
     private EditText presetTextInput;
     private EditText presetTextTwoInput;
+    private Button bAutoModeButton;
+    private Button bFixQrModeButton;
     private String activeTarget = SequenceImageRepository.TARGET_WHATSAPP;
 
     @Override
@@ -74,6 +76,24 @@ public class SequenceSetupActivity extends Activity {
         Button resetButton = findViewById(R.id.resetSequenceButton);
         Button clearAllButton = findViewById(R.id.clearAllButton);
         Button openKeyboardSettingsButton = findViewById(R.id.openKeyboardSettingsButton);
+        bAutoModeButton = findViewById(R.id.bAutoModeButton);
+        bFixQrModeButton = findViewById(R.id.bFixQrModeButton);
+
+        bAutoModeButton.setOnClickListener(v -> {
+            repository.setBAutoMode(true);
+            refreshUi();
+            Toast.makeText(this, R.string.sequence_b_auto_enabled_toast, Toast.LENGTH_SHORT).show();
+        });
+        bFixQrModeButton.setOnClickListener(v -> {
+            String fixed = repository.getFixedBImageName();
+            if (fixed != null) {
+                repository.setBAutoMode(false);
+                refreshUi();
+                Toast.makeText(this, R.string.sequence_b_fixed_toast, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.sequence_select_fix_qr_hint, Toast.LENGTH_SHORT).show();
+            }
+        });
 
         addWhatsAppButton.setOnClickListener(v -> openPicker(SequenceImageRepository.TARGET_WHATSAPP));
         clearWhatsAppButton.setOnClickListener(v -> clearTarget(SequenceImageRepository.TARGET_WHATSAPP, R.string.sequence_whatsapp_label));
@@ -105,6 +125,7 @@ public class SequenceSetupActivity extends Activity {
                 startActivity(new Intent(this, SettingsActivity.class)));
 
         refreshUi();
+        QrSyncClient.ensureListenerStarted(repository, this::refreshUi);
     }
 
     private void openPicker(String target) {
@@ -224,6 +245,19 @@ public class SequenceSetupActivity extends Activity {
         whatsappSummary.setText(buildSummary(SequenceImageRepository.TARGET_WHATSAPP, getString(R.string.sequence_whatsapp_label)));
         arattaiSummary.setText(buildSummary(SequenceImageRepository.TARGET_ARATTAI, getString(R.string.sequence_arattai_label)));
         chartSummary.setText(buildSummary(SequenceImageRepository.TARGET_CHART, getString(R.string.sequence_chart_label)));
+
+        boolean isBAuto = repository.isBAutoMode() || repository.getFixedBImageName() == null;
+        bAutoModeButton.setBackgroundColor(isBAuto ? 0xFF16A34A : 0xFFE5E7EB);
+        bAutoModeButton.setTextColor(isBAuto ? 0xFFFFFFFF : 0xFF111827);
+        bFixQrModeButton.setBackgroundColor(!isBAuto ? 0xFF0284C7 : 0xFFE5E7EB);
+        bFixQrModeButton.setTextColor(!isBAuto ? 0xFFFFFFFF : 0xFF111827);
+        String fixedBName = repository.getFixedBImageName();
+        if (!isBAuto && fixedBName != null) {
+            int fixedIdx = repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).indexOf(fixedBName);
+            bFixQrModeButton.setText(fixedIdx >= 0 ? "Fix QR: B" + (fixedIdx + 1) : getString(R.string.sequence_set_fix_qr));
+        } else {
+            bFixQrModeButton.setText(R.string.sequence_set_fix_qr);
+        }
         renderPreviewGrid(whatsappPreviewGrid, SequenceImageRepository.TARGET_WHATSAPP, "W");
         renderPreviewGrid(arattaiPreviewGrid, SequenceImageRepository.TARGET_ARATTAI, "A");
         renderPreviewGrid(chartPreviewGrid, SequenceImageRepository.TARGET_CHART, "C");
@@ -279,12 +313,17 @@ public class SequenceSetupActivity extends Activity {
         }
 
         int currentIndex = repository.getCurrentIndex(target);
+        boolean isWhatsappTarget = SequenceImageRepository.TARGET_WHATSAPP.equals(target);
+        String fixedBName = isWhatsappTarget ? repository.getFixedBImageName() : null;
+        boolean isBAuto = !isWhatsappTarget || repository.isBAutoMode() || fixedBName == null;
+
         for (int i = 0; i < imageNames.size(); i++) {
             String imageName = imageNames.get(i);
             View itemView = inflater.inflate(R.layout.sequence_image_preview_item, gridLayout, false);
             ImageView previewImage = itemView.findViewById(R.id.previewImage);
             TextView previewName = itemView.findViewById(R.id.previewName);
             Button deleteButton = itemView.findViewById(R.id.deleteImageButton);
+            Button setFixQrButton = itemView.findViewById(R.id.setFixQrButton);
 
             File imageFile = new File(repository.getImageDir(), imageName);
             if (imageFile.exists()) {
@@ -293,7 +332,10 @@ public class SequenceSetupActivity extends Activity {
                 previewImage.setImageResource(android.R.drawable.ic_menu_report_image);
             }
 
-            String state = i < currentIndex ? "sent" : (i == currentIndex ? "next" : "queued");
+            boolean isThisFixed = isWhatsappTarget && !isBAuto && imageName.equals(fixedBName);
+            String state = isThisFixed
+                    ? "FIXED"
+                    : (i < currentIndex ? "sent" : (i == currentIndex ? "next" : "queued"));
             previewName.setText(getString(R.string.sequence_preview_label, shortcutLabel, i + 1, state));
             deleteButton.setOnClickListener(v -> {
                 if (repository.removeImage(target, imageName)) {
@@ -301,6 +343,25 @@ public class SequenceSetupActivity extends Activity {
                     Toast.makeText(this, getString(R.string.sequence_single_image_deleted, displayName(target)), Toast.LENGTH_SHORT).show();
                 }
             });
+            if (isWhatsappTarget) {
+                setFixQrButton.setVisibility(View.VISIBLE);
+                if (isThisFixed) {
+                    setFixQrButton.setText(R.string.sequence_fixed_qr_active);
+                    setFixQrButton.setBackgroundColor(0xFF16A34A);
+                    setFixQrButton.setTextColor(0xFFFFFFFF);
+                } else {
+                    setFixQrButton.setText(R.string.sequence_set_fix_qr);
+                    setFixQrButton.setBackgroundColor(0xFFE5E7EB);
+                    setFixQrButton.setTextColor(0xFF111827);
+                }
+                setFixQrButton.setOnClickListener(v -> {
+                    repository.setFixedBImageName(imageName);
+                    refreshUi();
+                    Toast.makeText(this, R.string.sequence_b_fixed_toast, Toast.LENGTH_SHORT).show();
+                });
+            } else {
+                setFixQrButton.setVisibility(View.GONE);
+            }
             gridLayout.addView(itemView);
         }
     }

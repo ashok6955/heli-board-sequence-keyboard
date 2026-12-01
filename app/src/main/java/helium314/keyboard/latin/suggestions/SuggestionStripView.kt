@@ -120,6 +120,10 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val toolbarContainer: View = findViewById(R.id.toolbar_container)
     private val pinnedKeys: ViewGroup = findViewById(R.id.pinned_keys)
     private val suggestionsStrip: ViewGroup = findViewById(R.id.suggestions_strip)
+    private val sunnyStatsBar: TextView? = findViewById(R.id.sunny_stats_bar)
+    private val sunnyStatsListener: (String) -> Unit = { summary ->
+        sunnyStatsBar?.post { sunnyStatsBar.text = summary }
+    }
     private val toolbarExpandKey = findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
     private val incognitoIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.INCOGNITO.name, context)
     private val toolbarArrowIcon = KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_TOOLBAR_KEY, context)
@@ -134,6 +138,23 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     init {
         val colors = Settings.getValues().mColors
+
+        sunnyStatsBar?.let { bar ->
+            val bg = GradientDrawable()
+            bg.setColor(Color.parseColor("#005C4B"))
+            bg.cornerRadius = 16f
+            bar.background = bg
+            bar.setOnClickListener {
+                try {
+                    val launch = context.packageManager.getLaunchIntentForPackage("com.sunny.numbertracker")
+                    if (launch != null) {
+                        launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(launch)
+                    }
+                } catch (_: Exception) {}
+            }
+            SunnyStatsClient.start(context)
+        }
 
         // expand key
         // weird way of setting size (default is config_suggestions_strip_edge_key_width)
@@ -342,6 +363,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     override fun onDetachedFromWindow() {
+        SunnyStatsClient.removeListener(sunnyStatsListener)
         super.onDetachedFromWindow()
         dismissMoreSuggestionsPanel()
     }
@@ -591,6 +613,12 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         view.setOnLongClickListener(this)
         colors.setColor(view, ColorType.TOOL_BAR_KEY)
         colors.setBackground(view, ColorType.STRIP_BACKGROUND)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        SunnyStatsClient.start(context)
+        SunnyStatsClient.addListener(sunnyStatsListener)
     }
 
     companion object {

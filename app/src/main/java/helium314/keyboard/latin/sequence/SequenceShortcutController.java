@@ -41,6 +41,22 @@ public class SequenceShortcutController {
         bindClick(root, R.id.sequenceShortcutTextTwo, () -> insertPresetText(repository.getPresetTextTwo(), R.string.sequence_no_preset_two_saved));
         bindClick(root, R.id.sequenceShortcutChart, () -> sendNextImage(SequenceImageRepository.TARGET_CHART, null));
         updateStatus(root);
+        setStripVisible(true);
+        QrSyncClient.ensureListenerStarted(repository, () -> {
+            if (boundRoot != null) {
+                updateStatus(boundRoot);
+            }
+        });
+    }
+
+    public void setStripVisible(boolean visible) {
+        if (boundRoot == null) {
+            return;
+        }
+        View strip = boundRoot.findViewById(R.id.sequenceShortcutStripRoot);
+        if (strip != null) {
+            strip.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void bindClick(View root, int id, Runnable action) {

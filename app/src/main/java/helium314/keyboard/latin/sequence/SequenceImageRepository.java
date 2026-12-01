@@ -7,8 +7,17 @@ import org.json.JSONArray;
 import org.json.JSONException;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SequenceImageRepository {
     public static final String TARGET_WHATSAPP = "whatsapp";
@@ -18,6 +27,14 @@ public class SequenceImageRepository {
     private static final String PREFS_NAME = "sequence_shortcuts_prefs";
     private static final String KEY_PRESET_TEXT = "preset_text";
     private static final String KEY_PRESET_TEXT_TWO = "preset_text_two";
+    private static final String KEY_BUNDLED_NORMAL_QR = "bundled_normal_qr_v1";
+    private static final String KEY_BUNDLED_BUSINESS_QR = "bundled_business_qr_v1";
+    private static final String KEY_DEDUP_QR = "dedup_qr_v1";
+    private static final String KEY_B_AUTO_MODE = "b_auto_mode";
+    private static final String KEY_B_FIXED_IMAGE = "b_fixed_image_name";
+    private static final String KEY_LAST_SYNC_TS = "qr_last_sync_ts";
+    private static final String BUNDLED_NORMAL_ASSET_DIR = "normal_qr";
+    private static final String BUNDLED_BUSINESS_ASSET_DIR = "business_qr";
     private static final String IMAGE_DIR = "sequence_images";
 
     private final SharedPreferences prefs;
@@ -29,6 +46,136 @@ public class SequenceImageRepository {
         imageDir = new File(appContext.getFilesDir(), IMAGE_DIR);
         if (!imageDir.exists()) {
             imageDir.mkdirs();
+        }
+        seedBundledNormalImagesIfNeeded(appContext);
+        seedBundledBusinessImagesIfNeeded(appContext);
+        deduplicateAllTargetsIfNeeded();
+    }
+
+    private void seedBundledNormalImagesIfNeeded(Context appContext) {
+        if (prefs.getBoolean(KEY_BUNDLED_NORMAL_QR, false)) {
+            return;
+        }
+        try {
+            String[] assetFiles = appContext.getAssets().list(BUNDLED_NORMAL_ASSET_DIR);
+            if (assetFiles == null || assetFiles.length == 0) {
+                return;
+            }
+            Arrays.sort(assetFiles);
+            clearTarget(TARGET_ARATTAI);
+            List<String> importedNames = new ArrayList<>();
+            byte[] buffer = new byte[8192];
+            for (String assetName : assetFiles) {
+                String destName = "n_" + assetName;
+                File destFile = new File(imageDir, destName);
+                try (InputStream in = appContext.getAssets().open(BUNDLED_NORMAL_ASSET_DIR + "/" + assetName);
+                     OutputStream out = new FileOutputStream(destFile)) {
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                    importedNames.add(destName);
+                }
+            }
+            if (!importedNames.isEmpty()) {
+                saveImageNames(TARGET_ARATTAI, importedNames);
+                setCurrentIndex(TARGET_ARATTAI, 0);
+                prefs.edit().putBoolean(KEY_BUNDLED_NORMAL_QR, true).apply();
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
+    private void seedBundledBusinessImagesIfNeeded(Context appContext) {
+        if (prefs.getBoolean(KEY_BUNDLED_BUSINESS_QR, false)) {
+            return;
+        }
+        try {
+            String[] assetFiles = appContext.getAssets().list(BUNDLED_BUSINESS_ASSET_DIR);
+            if (assetFiles == null || assetFiles.length == 0) {
+                return;
+            }
+            Arrays.sort(assetFiles);
+            List<String> existing = new ArrayList<>(getImageNames(TARGET_WHATSAPP));
+            List<String> importedNames = new ArrayList<>();
+            byte[] buffer = new byte[8192];
+            for (String assetName : assetFiles) {
+                String destName = "b_" + assetName;
+                if (existing.contains(destName)) {
+                    continue;
+                }
+                File destFile = new File(imageDir, destName);
+                try (InputStream in = appContext.getAssets().open(BUNDLED_BUSINESS_ASSET_DIR + "/" + assetName);
+                     OutputStream out = new FileOutputStream(destFile)) {
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                    importedNames.add(destName);
+                }
+            }
+            if (!importedNames.isEmpty()) {
+                addImages(TARGET_WHATSAPP, importedNames);
+            }
+            prefs.edit().putBoolean(KEY_BUNDLED_BUSINESS_QR, true).apply();
+        } catch (IOException ignored) {
+        }
+    }
+
+    private void deduplicateAllTargetsIfNeeded() {
+        if (prefs.getBoolean(KEY_DEDUP_QR, false)) {
+            return;
+        }
+        String[] targets = new String[]{TARGET_WHATSAPP, TARGET_ARATTAI, TARGET_CHART};
+        for (String target : targets) {
+            List<String> names = getImageNames(target);
+            if (names.size() <= 1) continue;
+            Set<String> seenHashes = new HashSet<>();
+            List<String> uniqueNames = new ArrayList<>();
+            boolean changed = false;
+            for (String name : names) {
+                File f = new File(imageDir, name);
+                if (!f.exists()) {
+                    changed = true;
+                    continue;
+                }
+                String md5 = computeMd5(f);
+                if (md5 != null && seenHashes.contains(md5)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                    changed = true;
+                } else {
+                    if (md5 != null) seenHashes.add(md5);
+                    uniqueNames.add(name);
+                }
+            }
+            if (changed) {
+                saveImageNames(target, uniqueNames);
+            }
+        }
+        prefs.edit().putBoolean(KEY_DEDUP_QR, true).apply();
+    }
+
+    private String computeMd5(File file) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] buf = new byte[8192];
+            try (InputStream in = new FileInputStream(file)) {
+                int r;
+                while ((r = in.read(buf)) != -1) {
+                    md.update(buf, 0, r);
+                }
+            }
+            byte[] digest = md.digest();
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b & 0xff));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -134,10 +281,84 @@ public class SequenceImageRepository {
         return Math.max(getImageNames(target).size() - getCurrentIndex(target), 0);
     }
 
+    public boolean isBAutoMode() {
+        return prefs.getBoolean(KEY_B_AUTO_MODE, true);
+    }
+
+    public void setBAutoMode(boolean auto) {
+        long ts = System.currentTimeMillis();
+        prefs.edit().putBoolean(KEY_B_AUTO_MODE, auto).putLong(KEY_LAST_SYNC_TS, ts).apply();
+        if (auto) {
+            QrSyncClient.publishState("auto", "", "", ts);
+        } else {
+            String fixed = getFixedBImageName();
+            if (fixed != null) {
+                String md5 = computeMd5(new File(imageDir, fixed));
+                QrSyncClient.publishState("fix", md5, fixed, ts);
+            }
+        }
+    }
+
+    public String getFixedBImageName() {
+        String fixed = prefs.getString(KEY_B_FIXED_IMAGE, null);
+        if (fixed == null || fixed.isEmpty()) {
+            return null;
+        }
+        List<String> names = getImageNames(TARGET_WHATSAPP);
+        return names.contains(fixed) ? fixed : null;
+    }
+
+    public void setFixedBImageName(String imageName) {
+        long ts = System.currentTimeMillis();
+        if (imageName == null || imageName.isEmpty()) {
+            prefs.edit().remove(KEY_B_FIXED_IMAGE).putBoolean(KEY_B_AUTO_MODE, true).putLong(KEY_LAST_SYNC_TS, ts).apply();
+            QrSyncClient.publishState("auto", "", "", ts);
+        } else {
+            prefs.edit().putString(KEY_B_FIXED_IMAGE, imageName).putBoolean(KEY_B_AUTO_MODE, false).putLong(KEY_LAST_SYNC_TS, ts).apply();
+            String md5 = computeMd5(new File(imageDir, imageName));
+            QrSyncClient.publishState("fix", md5, imageName, ts);
+        }
+    }
+
+    public long getLastSyncTs() {
+        return prefs.getLong(KEY_LAST_SYNC_TS, 0L);
+    }
+
+    public void setBAutoModeFromSync(boolean auto, long ts) {
+        prefs.edit().putBoolean(KEY_B_AUTO_MODE, auto).putLong(KEY_LAST_SYNC_TS, ts).apply();
+    }
+
+    public void setFixedBImageFromSync(String imageName, long ts) {
+        if (imageName == null || imageName.isEmpty()) return;
+        prefs.edit().putString(KEY_B_FIXED_IMAGE, imageName).putBoolean(KEY_B_AUTO_MODE, false).putLong(KEY_LAST_SYNC_TS, ts).apply();
+    }
+
+    public String findWhatsAppImageByMd5OrName(String md5, String name) {
+        List<String> names = getImageNames(TARGET_WHATSAPP);
+        if (md5 != null && !md5.isEmpty()) {
+            for (String n : names) {
+                String m = computeMd5(new File(imageDir, n));
+                if (md5.equalsIgnoreCase(m)) {
+                    return n;
+                }
+            }
+        }
+        if (name != null && !name.isEmpty() && names.contains(name)) {
+            return name;
+        }
+        return null;
+    }
+
     public File getNextImageFile(String target) {
         List<String> names = getImageNames(target);
         if (names.isEmpty()) {
             return null;
+        }
+        if (TARGET_WHATSAPP.equals(target) && !isBAutoMode()) {
+            String fixed = getFixedBImageName();
+            if (fixed != null) {
+                return new File(imageDir, fixed);
+            }
         }
         int index = getNormalizedIndex(target, names.size());
         return new File(imageDir, names.get(index));
@@ -151,10 +372,13 @@ public class SequenceImageRepository {
                 file.delete();
             }
         }
-        prefs.edit()
+        SharedPreferences.Editor editor = prefs.edit()
                 .putString(imagesKey(target), "[]")
-                .putInt(indexKey(target), 0)
-                .apply();
+                .putInt(indexKey(target), 0);
+        if (TARGET_WHATSAPP.equals(target)) {
+            editor.remove(KEY_B_FIXED_IMAGE).putBoolean(KEY_B_AUTO_MODE, true);
+        }
+        editor.apply();
     }
 
     public void clearAll() {
@@ -164,6 +388,9 @@ public class SequenceImageRepository {
     }
 
     public void advanceLooping(String target) {
+        if (TARGET_WHATSAPP.equals(target) && !isBAutoMode() && getFixedBImageName() != null) {
+            return;
+        }
         List<String> names = getImageNames(target);
         if (names.isEmpty()) {
             setCurrentIndex(target, 0);

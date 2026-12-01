@@ -32,4 +32,13 @@
         android:layout_marginTop="6dp"
         android:text="@string/sequence_delete_image"
         android:textAllCaps="false" />
+
+    <Button
+        android:id="@+id/setFixQrButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/sequence_set_fix_qr"
+        android:textAllCaps="false"
+        android:visibility="gone" />
 </LinearLayout>

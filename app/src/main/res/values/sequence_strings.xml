@@ -30,17 +30,17 @@
     <string name="sequence_shortcut_text">OK</string>
     <string name="sequence_shortcut_text_two">T2</string>
     <string name="sequence_shortcut_chart">C</string>
-    <string name="sequence_add_whatsapp_images">Add WhatsApp Images</string>
-    <string name="sequence_clear_whatsapp_images">Clear WhatsApp Images</string>
-    <string name="sequence_add_arattai_images">Add WhatsApp Image 2</string>
-    <string name="sequence_clear_arattai_images">Clear WhatsApp Image 2</string>
+    <string name="sequence_add_whatsapp_images">Add Business Images</string>
+    <string name="sequence_clear_whatsapp_images">Clear Business Images</string>
+    <string name="sequence_add_arattai_images">Add Normal Images</string>
+    <string name="sequence_clear_arattai_images">Clear Normal Images</string>
     <string name="sequence_add_chart_images">Add Chart Images</string>
     <string name="sequence_clear_chart_images">Clear Chart Images</string>
     <string name="sequence_target_summary">%1$s backend: %2$d images, %3$d remaining</string>
     <string name="sequence_target_cleared">%1$s images cleared</string>
     <string name="sequence_share_image_to">Share image to %1$s</string>
-    <string name="sequence_whatsapp_label">WhatsApp</string>
-    <string name="sequence_arattai_label">WhatsApp Image 2</string>
+    <string name="sequence_whatsapp_label">Business</string>
+    <string name="sequence_arattai_label">Normal</string>
     <string name="sequence_chart_label">Chart</string>
     <string name="sequence_file_provider_authority">helium314.keyboard.sequenceprovider</string>
     <string name="sequence_open_keyboard_settings">Open HeliBoard Settings</string>
@@ -48,4 +48,10 @@
     <string name="sequence_no_images_for_target">No images added for %1$s</string>
     <string name="sequence_single_image_deleted">%1$s image deleted</string>
     <string name="sequence_preview_label">%1$s %2$d (%3$s)</string>
+    <string name="sequence_b_auto_mode">B-Auto (Sequence)</string>
+    <string name="sequence_set_fix_qr">Set Fix QR</string>
+    <string name="sequence_fixed_qr_active">Fixed QR (Active)</string>
+    <string name="sequence_b_auto_enabled_toast">B-Auto mode ON: QR sequence mein chalenge</string>
+    <string name="sequence_b_fixed_toast">Fix QR set ho gaya: ab hamesha yahi QR chalega</string>
+    <string name="sequence_select_fix_qr_hint">Neeche kisi bhi B QR par Set Fix QR dabayein</string>
 </resources>

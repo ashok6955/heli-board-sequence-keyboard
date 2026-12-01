@@ -64,6 +64,31 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/bAutoModeButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_b_auto_mode"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/bFixQrModeButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_set_fix_qr"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
         <GridLayout
             android:id="@+id/whatsappPreviewGrid"
             android:layout_width="match_parent"
