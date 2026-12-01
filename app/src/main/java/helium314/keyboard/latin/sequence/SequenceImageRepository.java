@@ -35,6 +35,7 @@ public class SequenceImageRepository {
     private static final String KEY_B_FIXED_IMAGE = "b_fixed_image_name";
     private static final String KEY_LAST_SYNC_TS = "qr_last_sync_ts";
     private static final String KEY_SYNC_ALL_PHONES = "sync_all_phones_enabled";
+    private static final String KEY_SYNC_DEFAULT_ON = "sync_all_phones_default_on_v2";
     private static final String BUNDLED_NORMAL_ASSET_DIR = "normal_qr";
     private static final String BUNDLED_BUSINESS_ASSET_DIR = "business_qr";
     private static final String BUNDLED_CHART_ASSET_DIR = "chart_posters";
@@ -54,6 +55,10 @@ public class SequenceImageRepository {
         seedBundledBusinessImagesIfNeeded(appContext);
         seedBundledChartImagesIfNeeded(appContext);
         deduplicateAllTargetsIfNeeded();
+        if (!prefs.getBoolean(KEY_SYNC_DEFAULT_ON, false)) {
+            prefs.edit().putBoolean(KEY_SYNC_ALL_PHONES, true).putBoolean(KEY_SYNC_DEFAULT_ON, true).apply();
+        }
+        QrSyncClient.ensureListenerStarted(this, null);
     }
 
     private void seedBundledNormalImagesIfNeeded(Context appContext) {
@@ -328,7 +333,7 @@ public class SequenceImageRepository {
     }
 
     public boolean isSyncAllPhonesEnabled() {
-        return prefs.getBoolean(KEY_SYNC_ALL_PHONES, false);
+        return prefs.getBoolean(KEY_SYNC_ALL_PHONES, true);
     }
 
     public void setSyncAllPhonesEnabled(boolean enabled) {

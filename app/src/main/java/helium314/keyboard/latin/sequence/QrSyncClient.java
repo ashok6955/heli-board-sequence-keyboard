@@ -21,13 +21,14 @@ import java.util.concurrent.Executors;
  * over both same Wi-Fi and mobile data / internet using retained messages.
  */
 public class QrSyncClient {
-    private static final String[] BROKERS = new String[]{"broker.emqx.io", "broker.hivemq.com"};
+    private static final String[] BROKERS = new String[]{"broker.emqx.io", "broker.hivemq.com", "test.mosquitto.org"};
     private static final int BROKER_PORT = 1883;
     private static final String TOPIC = "heliboard/qr-sync/sunny-qr-sync-8899/state";
 
     private static final ExecutorService EXEC = Executors.newCachedThreadPool();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static volatile boolean listenerRunning = false;
+    private static volatile String lastHandledStateKey = "";
 
     public static void publishState(String mode, String md5, String name, long ts) {
         EXEC.execute(() -> {
@@ -40,24 +41,25 @@ public class QrSyncClient {
                 byte[] payload = json.toString().getBytes(StandardCharsets.UTF_8);
 
                 for (String host : BROKERS) {
-                    try (Socket sock = new Socket()) {
-                        sock.connect(new InetSocketAddress(host, BROKER_PORT), 4000);
-                        sock.setSoTimeout(4000);
-                        OutputStream out = sock.getOutputStream();
-                        DataInputStream in = new DataInputStream(sock.getInputStream());
+                    EXEC.execute(() -> {
+                        try (Socket sock = new Socket()) {
+                            sock.connect(new InetSocketAddress(host, BROKER_PORT), 4000);
+                            sock.setSoTimeout(4000);
+                            OutputStream out = sock.getOutputStream();
+                            DataInputStream in = new DataInputStream(sock.getInputStream());
 
-                        String clientId = "hb_pub_" + UUID.randomUUID().toString().substring(0, 8);
-                        out.write(buildConnectPacket(clientId));
-                        out.flush();
-                        if (!readConnAck(in)) continue;
+                            String clientId = "hb_pub_" + UUID.randomUUID().toString().substring(0, 8);
+                            out.write(buildConnectPacket(clientId));
+                            out.flush();
+                            if (!readConnAck(in)) return;
 
-                        out.write(buildPublishPacket(TOPIC, payload, true));
-                        out.flush();
-                        out.write(new byte[]{(byte) 0xE0, 0x00}); // DISCONNECT
-                        out.flush();
-                        return;
-                    } catch (Exception ignored) {
-                    }
+                            out.write(buildPublishPacket(TOPIC, payload, true));
+                            out.flush();
+                            out.write(new byte[]{(byte) 0xE0, 0x00}); // DISCONNECT
+                            out.flush();
+                        } catch (Exception ignored) {
+                        }
+                    });
                 }
             } catch (Exception ignored) {
             }
@@ -69,66 +71,67 @@ public class QrSyncClient {
             return;
         }
         listenerRunning = true;
-        EXEC.execute(() -> {
-            int brokerIdx = 0;
-            while (listenerRunning) {
-                String host = BROKERS[brokerIdx % BROKERS.length];
-                brokerIdx++;
-                try (Socket sock = new Socket()) {
-                    sock.connect(new InetSocketAddress(host, BROKER_PORT), 5000);
-                    sock.setSoTimeout(45000);
-                    OutputStream out = sock.getOutputStream();
-                    DataInputStream in = new DataInputStream(sock.getInputStream());
-
-                    String clientId = "hb_sub_" + UUID.randomUUID().toString().substring(0, 8);
-                    out.write(buildConnectPacket(clientId));
-                    out.flush();
-                    if (!readConnAck(in)) {
-                        Thread.sleep(3000);
-                        continue;
-                    }
-
-                    out.write(buildSubscribePacket(1, TOPIC));
-                    out.flush();
-
-                    long lastPing = System.currentTimeMillis();
-                    while (listenerRunning) {
-                        if (System.currentTimeMillis() - lastPing > 20000) {
-                            out.write(new byte[]{(byte) 0xC0, 0x00}); // PINGREQ
-                            out.flush();
-                            lastPing = System.currentTimeMillis();
-                        }
-                        int b1;
-                        try {
-                            b1 = in.readUnsignedByte();
-                        } catch (java.net.SocketTimeoutException ste) {
-                            out.write(new byte[]{(byte) 0xC0, 0x00}); // PINGREQ
-                            out.flush();
-                            lastPing = System.currentTimeMillis();
-                            continue;
-                        }
-                        int remLen = readRemainingLength(in);
-                        byte[] body = new byte[remLen];
-                        if (remLen > 0) {
-                            in.readFully(body);
-                        }
-                        int pktType = (b1 >> 4) & 0x0F;
-                        if (pktType == 3) { // PUBLISH
-                            handlePublishBody(body, repo, onUpdated);
-                        }
-                    }
-                } catch (Exception ignored) {
-                    try {
-                        Thread.sleep(4000);
-                    } catch (InterruptedException ie) {
-                        break;
-                    }
-                }
-            }
-        });
+        for (String host : BROKERS) {
+            EXEC.execute(() -> runBrokerListener(host, repo, onUpdated));
+        }
     }
 
-    private static void handlePublishBody(byte[] body, SequenceImageRepository repo, Runnable onUpdated) {
+    private static void runBrokerListener(String host, SequenceImageRepository repo, Runnable onUpdated) {
+        while (listenerRunning) {
+            try (Socket sock = new Socket()) {
+                sock.connect(new InetSocketAddress(host, BROKER_PORT), 5000);
+                sock.setSoTimeout(45000);
+                OutputStream out = sock.getOutputStream();
+                DataInputStream in = new DataInputStream(sock.getInputStream());
+
+                String clientId = "hb_sub_" + UUID.randomUUID().toString().substring(0, 8);
+                out.write(buildConnectPacket(clientId));
+                out.flush();
+                if (!readConnAck(in)) {
+                    Thread.sleep(3000);
+                    continue;
+                }
+
+                out.write(buildSubscribePacket(1, TOPIC));
+                out.flush();
+
+                long lastPing = System.currentTimeMillis();
+                while (listenerRunning) {
+                    if (System.currentTimeMillis() - lastPing > 20000) {
+                        out.write(new byte[]{(byte) 0xC0, 0x00}); // PINGREQ
+                        out.flush();
+                        lastPing = System.currentTimeMillis();
+                    }
+                    int b1;
+                    try {
+                        b1 = in.readUnsignedByte();
+                    } catch (java.net.SocketTimeoutException ste) {
+                        out.write(new byte[]{(byte) 0xC0, 0x00}); // PINGREQ
+                        out.flush();
+                        lastPing = System.currentTimeMillis();
+                        continue;
+                    }
+                    int remLen = readRemainingLength(in);
+                    byte[] body = new byte[remLen];
+                    if (remLen > 0) {
+                        in.readFully(body);
+                    }
+                    int pktType = (b1 >> 4) & 0x0F;
+                    if (pktType == 3) { // PUBLISH
+                        handlePublishBody(body, repo, onUpdated);
+                    }
+                }
+            } catch (Exception ignored) {
+                try {
+                    Thread.sleep(4000);
+                } catch (InterruptedException ie) {
+                    break;
+                }
+            }
+        }
+    }
+
+    private static synchronized void handlePublishBody(byte[] body, SequenceImageRepository repo, Runnable onUpdated) {
         try {
             if (body.length < 2) return;
             int topicLen = ((body[0] & 0xFF) << 8) | (body[1] & 0xFF);
@@ -137,11 +140,15 @@ public class QrSyncClient {
             String msg = new String(body, offset, body.length - offset, StandardCharsets.UTF_8);
             JSONObject json = new JSONObject(msg);
             long ts = json.optLong("ts", 0L);
-            if (ts <= repo.getLastSyncTs()) return;
+            if (ts + 60000L < repo.getLastSyncTs()) return;
 
             String mode = json.optString("mode", "");
             String md5 = json.optString("md5", "");
             String name = json.optString("name", "");
+            String stateKey = mode + "|" + md5 + "|" + name + "|" + ts;
+            if (stateKey.equals(lastHandledStateKey)) return;
+            lastHandledStateKey = stateKey;
+
             boolean applied = false;
             if ("auto".equals(mode)) {
                 repo.setBAutoModeFromSync(true, ts);
