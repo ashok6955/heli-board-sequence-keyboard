@@ -27,7 +27,7 @@ public class SequenceImageRepository {
     private static final String PREFS_NAME = "sequence_shortcuts_prefs";
     private static final String KEY_PRESET_TEXT = "preset_text";
     private static final String KEY_PRESET_TEXT_TWO = "preset_text_two";
-    private static final String KEY_BUNDLED_NORMAL_QR = "bundled_normal_qr_v1";
+    private static final String KEY_BUNDLED_NORMAL_QR = "bundled_normal_qr_color_v2";
     private static final String KEY_BUNDLED_BUSINESS_QR = "bundled_business_qr_v1";
     private static final String KEY_DEDUP_QR = "dedup_qr_v1";
     private static final String KEY_B_AUTO_MODE = "b_auto_mode";
