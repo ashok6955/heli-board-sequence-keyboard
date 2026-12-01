@@ -16,6 +16,8 @@ import androidx.core.view.inputmethod.InputConnectionCompat;
 import androidx.core.view.inputmethod.InputContentInfoCompat;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 import helium314.keyboard.latin.LatinIME;
 import helium314.keyboard.latin.R;
@@ -40,6 +42,7 @@ public class SequenceShortcutController {
         bindClick(root, R.id.sequenceShortcutText, () -> insertPresetText(repository.getPresetText(), R.string.sequence_no_preset_saved));
         bindClick(root, R.id.sequenceShortcutTextTwo, () -> insertPresetText(repository.getPresetTextTwo(), R.string.sequence_no_preset_two_saved));
         bindClick(root, R.id.sequenceShortcutChart, () -> sendNextImage(SequenceImageRepository.TARGET_CHART, null));
+        bindClick(root, R.id.sequenceShortcutChartBoth, this::sendBothCharts);
         updateStatus(root);
         setStripVisible(true);
         QrSyncClient.ensureListenerStarted(repository, () -> {
@@ -123,6 +126,73 @@ public class SequenceShortcutController {
             updateStatus(boundRoot);
         }
         Toast.makeText(ime, ime.getString(R.string.sequence_image_sent_to_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
+    }
+
+    private void sendBothCharts() {
+        List<String> chartNames = repository.getImageNames(SequenceImageRepository.TARGET_CHART);
+        if (chartNames.isEmpty()) {
+            Toast.makeText(ime, ime.getString(R.string.sequence_no_more_images_for_target, targetLabel(SequenceImageRepository.TARGET_CHART)), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        List<File> selectedFiles = new ArrayList<>();
+        for (String name : chartNames) {
+            String lower = name.toLowerCase();
+            if (lower.contains("hand_to_hand") || lower.contains("morning_hisab")) {
+                File f = new File(repository.getImageDir(), name);
+                if (f.exists()) {
+                    selectedFiles.add(f);
+                }
+            }
+        }
+        if (selectedFiles.isEmpty()) {
+            for (String name : chartNames) {
+                File f = new File(repository.getImageDir(), name);
+                if (f.exists()) {
+                    selectedFiles.add(f);
+                }
+            }
+        }
+        if (selectedFiles.isEmpty()) {
+            Toast.makeText(ime, ime.getString(R.string.sequence_no_more_images_for_target, targetLabel(SequenceImageRepository.TARGET_CHART)), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        ArrayList<Uri> uris = new ArrayList<>();
+        android.content.ClipData clipData = null;
+        String authority = ime.getPackageName() + ".sequenceprovider";
+        for (File file : selectedFiles) {
+            Uri uri = FileProvider.getUriForFile(ime, authority, file);
+            uris.add(uri);
+            if (clipData == null) {
+                clipData = android.content.ClipData.newRawUri("Chart", uri);
+            } else {
+                clipData.addItem(new android.content.ClipData.Item(uri));
+            }
+        }
+
+        try {
+            Intent shareIntent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            shareIntent.setType("image/*");
+            shareIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            shareIntent.setClipData(clipData);
+            shareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            EditorInfo editorInfo = ime.getCurrentInputEditorInfo();
+            String activePkg = editorInfo != null ? editorInfo.packageName : null;
+            Intent launchIntent;
+            if ("com.whatsapp".equals(activePkg) || "com.whatsapp.w4b".equals(activePkg)) {
+                shareIntent.setPackage(activePkg);
+                launchIntent = shareIntent;
+            } else {
+                launchIntent = Intent.createChooser(shareIntent, ime.getString(R.string.sequence_share_image_to, targetLabel(SequenceImageRepository.TARGET_CHART)));
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            ime.startActivity(launchIntent);
+            Toast.makeText(ime, R.string.sequence_both_charts_sent, Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(ime, R.string.sequence_target_not_supported, Toast.LENGTH_LONG).show();
+        }
     }
 
     private boolean launchShareFlow(Uri contentUri, String mimeType, String packageName, String label) {

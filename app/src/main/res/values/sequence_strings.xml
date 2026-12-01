@@ -30,6 +30,8 @@
     <string name="sequence_shortcut_text">OK</string>
     <string name="sequence_shortcut_text_two">T2</string>
     <string name="sequence_shortcut_chart">C</string>
+    <string name="sequence_shortcut_chart_both">CC</string>
+    <string name="sequence_both_charts_sent">Both charts ready to send</string>
     <string name="sequence_add_whatsapp_images">Add Business Images</string>
     <string name="sequence_clear_whatsapp_images">Clear Business Images</string>
     <string name="sequence_add_arattai_images">Add Normal Images</string>
@@ -58,4 +60,15 @@
     <string name="sequence_sync_all_off">🌐 Auto-Sync: OFF</string>
     <string name="sequence_apply_all_phones">📡 सभी फ़ोन में सेट करें</string>
     <string name="sequence_synced_all_toast">📡 सभी फ़ोन में यही QR सेट कर दिया गया है!</string>
+    <string name="sequence_download_image">⬇️ Download</string>
+    <string name="sequence_download_whatsapp_all">⬇️ Download All Business</string>
+    <string name="sequence_download_arattai_all">⬇️ Download All Normal</string>
+    <string name="sequence_download_chart_all">⬇️ Download All Chart</string>
+    <string name="sequence_download_all_targets">⬇️ Download All Images (Separate Folders)</string>
+    <string name="sequence_image_downloaded">Saved to folder Pictures/%1$s</string>
+    <string name="sequence_all_images_downloaded">%1$d images saved to folder Pictures/%2$s</string>
+    <string name="sequence_all_targets_downloaded">All %1$d images saved in separate folders: Pictures/HeliBoard_Business, HeliBoard_Normal, HeliBoard_Chart</string>
+    <string name="sequence_image_download_failed">Image download failed</string>
+    <string name="sequence_no_images_to_download">No images to download in %1$s</string>
+    <string name="sequence_close">Close</string>
 </resources>

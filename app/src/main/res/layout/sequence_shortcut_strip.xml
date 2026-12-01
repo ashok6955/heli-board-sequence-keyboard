@@ -60,6 +60,16 @@
         android:text="@string/sequence_shortcut_chart"
         android:textAllCaps="false" />
 
+    <Button
+        android:id="@+id/sequenceShortcutChartBoth"
+        style="?attr/suggestionWordStyle"
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:text="@string/sequence_shortcut_chart_both"
+        android:textAllCaps="false" />
+
     <TextView
         android:id="@+id/sequenceShortcutStatus"
         android:layout_width="wrap_content"

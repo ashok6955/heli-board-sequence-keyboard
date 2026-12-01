@@ -29,6 +29,7 @@ public class SequenceImageRepository {
     private static final String KEY_PRESET_TEXT_TWO = "preset_text_two";
     private static final String KEY_BUNDLED_NORMAL_QR = "bundled_normal_qr_color_v2";
     private static final String KEY_BUNDLED_BUSINESS_QR = "bundled_business_qr_v1";
+    private static final String KEY_BUNDLED_CHART_POSTER = "bundled_chart_poster_v4";
     private static final String KEY_DEDUP_QR = "dedup_qr_v1";
     private static final String KEY_B_AUTO_MODE = "b_auto_mode";
     private static final String KEY_B_FIXED_IMAGE = "b_fixed_image_name";
@@ -36,6 +37,7 @@ public class SequenceImageRepository {
     private static final String KEY_SYNC_ALL_PHONES = "sync_all_phones_enabled";
     private static final String BUNDLED_NORMAL_ASSET_DIR = "normal_qr";
     private static final String BUNDLED_BUSINESS_ASSET_DIR = "business_qr";
+    private static final String BUNDLED_CHART_ASSET_DIR = "chart_posters";
     private static final String IMAGE_DIR = "sequence_images";
 
     private final SharedPreferences prefs;
@@ -50,6 +52,7 @@ public class SequenceImageRepository {
         }
         seedBundledNormalImagesIfNeeded(appContext);
         seedBundledBusinessImagesIfNeeded(appContext);
+        seedBundledChartImagesIfNeeded(appContext);
         deduplicateAllTargetsIfNeeded();
     }
 
@@ -121,6 +124,44 @@ public class SequenceImageRepository {
                 addImages(TARGET_WHATSAPP, importedNames);
             }
             prefs.edit().putBoolean(KEY_BUNDLED_BUSINESS_QR, true).apply();
+        } catch (IOException ignored) {
+        }
+    }
+
+    private void seedBundledChartImagesIfNeeded(Context appContext) {
+        if (prefs.getBoolean(KEY_BUNDLED_CHART_POSTER, false)) {
+            return;
+        }
+        try {
+            String[] assetFiles = appContext.getAssets().list(BUNDLED_CHART_ASSET_DIR);
+            if (assetFiles == null || assetFiles.length == 0) {
+                return;
+            }
+            Arrays.sort(assetFiles);
+            clearTarget(TARGET_CHART);
+            List<String> existing = new ArrayList<>(getImageNames(TARGET_CHART));
+            List<String> importedNames = new ArrayList<>();
+            byte[] buffer = new byte[8192];
+            for (String assetName : assetFiles) {
+                String destName = "c_" + assetName;
+                if (existing.contains(destName)) {
+                    continue;
+                }
+                File destFile = new File(imageDir, destName);
+                try (InputStream in = appContext.getAssets().open(BUNDLED_CHART_ASSET_DIR + "/" + assetName);
+                     OutputStream out = new FileOutputStream(destFile)) {
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                    importedNames.add(destName);
+                }
+            }
+            if (!importedNames.isEmpty()) {
+                addImages(TARGET_CHART, importedNames);
+            }
+            prefs.edit().putBoolean(KEY_BUNDLED_CHART_POSTER, true).apply();
         } catch (IOException ignored) {
         }
     }

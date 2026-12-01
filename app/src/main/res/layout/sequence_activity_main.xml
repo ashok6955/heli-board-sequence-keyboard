@@ -50,13 +50,30 @@
             android:text="@string/sequence_add_whatsapp_images"
             android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/clearWhatsAppImagesButton"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="@string/sequence_clear_whatsapp_images"
-            android:textAllCaps="false" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/clearWhatsAppImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_clear_whatsapp_images"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/downloadWhatsAppImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_download_whatsapp_all"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/whatsappSummary"
@@ -129,13 +146,30 @@
             android:text="@string/sequence_add_arattai_images"
             android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/clearArattaiImagesButton"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="@string/sequence_clear_arattai_images"
-            android:textAllCaps="false" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/clearArattaiImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_clear_arattai_images"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/downloadArattaiImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_download_arattai_all"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/arattaiSummary"
@@ -158,13 +192,30 @@
             android:text="@string/sequence_add_chart_images"
             android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/clearChartImagesButton"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="@string/sequence_clear_chart_images"
-            android:textAllCaps="false" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/clearChartImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_clear_chart_images"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/downloadChartImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_download_chart_all"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/chartSummary"
@@ -217,6 +268,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/sequence_save_preset_two_text"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/downloadAllTargetsButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/sequence_download_all_targets"
             android:textAllCaps="false" />
 
         <LinearLayout
