@@ -33,6 +33,7 @@ public class SequenceImageRepository {
     private static final String KEY_B_AUTO_MODE = "b_auto_mode";
     private static final String KEY_B_FIXED_IMAGE = "b_fixed_image_name";
     private static final String KEY_LAST_SYNC_TS = "qr_last_sync_ts";
+    private static final String KEY_SYNC_ALL_PHONES = "sync_all_phones_enabled";
     private static final String BUNDLED_NORMAL_ASSET_DIR = "normal_qr";
     private static final String BUNDLED_BUSINESS_ASSET_DIR = "business_qr";
     private static final String IMAGE_DIR = "sequence_images";
@@ -285,16 +286,41 @@ public class SequenceImageRepository {
         return prefs.getBoolean(KEY_B_AUTO_MODE, true);
     }
 
+    public boolean isSyncAllPhonesEnabled() {
+        return prefs.getBoolean(KEY_SYNC_ALL_PHONES, false);
+    }
+
+    public void setSyncAllPhonesEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_SYNC_ALL_PHONES, enabled).apply();
+        if (enabled) {
+            publishCurrentBStateToAllPhones();
+        }
+    }
+
+    public void publishCurrentBStateToAllPhones() {
+        long ts = System.currentTimeMillis();
+        prefs.edit().putLong(KEY_LAST_SYNC_TS, ts).apply();
+        String fixed = getFixedBImageName();
+        if (isBAutoMode() || fixed == null) {
+            QrSyncClient.publishState("auto", "", "", ts);
+        } else {
+            String md5 = computeMd5(new File(imageDir, fixed));
+            QrSyncClient.publishState("fix", md5, fixed, ts);
+        }
+    }
+
     public void setBAutoMode(boolean auto) {
         long ts = System.currentTimeMillis();
         prefs.edit().putBoolean(KEY_B_AUTO_MODE, auto).putLong(KEY_LAST_SYNC_TS, ts).apply();
-        if (auto) {
-            QrSyncClient.publishState("auto", "", "", ts);
-        } else {
-            String fixed = getFixedBImageName();
-            if (fixed != null) {
-                String md5 = computeMd5(new File(imageDir, fixed));
-                QrSyncClient.publishState("fix", md5, fixed, ts);
+        if (isSyncAllPhonesEnabled()) {
+            if (auto) {
+                QrSyncClient.publishState("auto", "", "", ts);
+            } else {
+                String fixed = getFixedBImageName();
+                if (fixed != null) {
+                    String md5 = computeMd5(new File(imageDir, fixed));
+                    QrSyncClient.publishState("fix", md5, fixed, ts);
+                }
             }
         }
     }
@@ -312,11 +338,15 @@ public class SequenceImageRepository {
         long ts = System.currentTimeMillis();
         if (imageName == null || imageName.isEmpty()) {
             prefs.edit().remove(KEY_B_FIXED_IMAGE).putBoolean(KEY_B_AUTO_MODE, true).putLong(KEY_LAST_SYNC_TS, ts).apply();
-            QrSyncClient.publishState("auto", "", "", ts);
+            if (isSyncAllPhonesEnabled()) {
+                QrSyncClient.publishState("auto", "", "", ts);
+            }
         } else {
             prefs.edit().putString(KEY_B_FIXED_IMAGE, imageName).putBoolean(KEY_B_AUTO_MODE, false).putLong(KEY_LAST_SYNC_TS, ts).apply();
-            String md5 = computeMd5(new File(imageDir, imageName));
-            QrSyncClient.publishState("fix", md5, imageName, ts);
+            if (isSyncAllPhonesEnabled()) {
+                String md5 = computeMd5(new File(imageDir, imageName));
+                QrSyncClient.publishState("fix", md5, imageName, ts);
+            }
         }
     }
 

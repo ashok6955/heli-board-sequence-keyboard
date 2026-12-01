@@ -47,6 +47,8 @@ public class SequenceSetupActivity extends Activity {
     private EditText presetTextTwoInput;
     private Button bAutoModeButton;
     private Button bFixQrModeButton;
+    private Button syncAllPhonesToggleButton;
+    private Button applyFixToAllPhonesButton;
     private String activeTarget = SequenceImageRepository.TARGET_WHATSAPP;
 
     @Override
@@ -78,6 +80,19 @@ public class SequenceSetupActivity extends Activity {
         Button openKeyboardSettingsButton = findViewById(R.id.openKeyboardSettingsButton);
         bAutoModeButton = findViewById(R.id.bAutoModeButton);
         bFixQrModeButton = findViewById(R.id.bFixQrModeButton);
+        syncAllPhonesToggleButton = findViewById(R.id.syncAllPhonesToggleButton);
+        applyFixToAllPhonesButton = findViewById(R.id.applyFixToAllPhonesButton);
+
+        syncAllPhonesToggleButton.setOnClickListener(v -> {
+            boolean next = !repository.isSyncAllPhonesEnabled();
+            repository.setSyncAllPhonesEnabled(next);
+            refreshUi();
+            Toast.makeText(this, next ? "🌐 Auto-Sync All Phones ON" : "🌐 Auto-Sync All Phones OFF", Toast.LENGTH_SHORT).show();
+        });
+        applyFixToAllPhonesButton.setOnClickListener(v -> {
+            repository.publishCurrentBStateToAllPhones();
+            Toast.makeText(this, R.string.sequence_synced_all_toast, Toast.LENGTH_SHORT).show();
+        });
 
         bAutoModeButton.setOnClickListener(v -> {
             repository.setBAutoMode(true);
@@ -258,6 +273,12 @@ public class SequenceSetupActivity extends Activity {
         } else {
             bFixQrModeButton.setText(R.string.sequence_set_fix_qr);
         }
+        boolean syncAllOn = repository.isSyncAllPhonesEnabled();
+        syncAllPhonesToggleButton.setText(syncAllOn ? R.string.sequence_sync_all_on : R.string.sequence_sync_all_off);
+        syncAllPhonesToggleButton.setBackgroundColor(syncAllOn ? 0xFF7C3AED : 0xFFE5E7EB);
+        syncAllPhonesToggleButton.setTextColor(syncAllOn ? 0xFFFFFFFF : 0xFF111827);
+        applyFixToAllPhonesButton.setBackgroundColor(0xFF0EA5E9);
+        applyFixToAllPhonesButton.setTextColor(0xFFFFFFFF);
         renderPreviewGrid(whatsappPreviewGrid, SequenceImageRepository.TARGET_WHATSAPP, "b");
         renderPreviewGrid(arattaiPreviewGrid, SequenceImageRepository.TARGET_ARATTAI, "n");
         renderPreviewGrid(chartPreviewGrid, SequenceImageRepository.TARGET_CHART, "c");

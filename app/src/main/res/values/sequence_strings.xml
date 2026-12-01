@@ -54,4 +54,8 @@
     <string name="sequence_b_auto_enabled_toast">B-Auto mode ON: QR sequence mein chalenge</string>
     <string name="sequence_b_fixed_toast">Fix QR set ho gaya: ab hamesha yahi QR chalega</string>
     <string name="sequence_select_fix_qr_hint">Neeche kisi bhi B QR par Set Fix QR dabayein</string>
+    <string name="sequence_sync_all_on">🌐 Auto-Sync: ON</string>
+    <string name="sequence_sync_all_off">🌐 Auto-Sync: OFF</string>
+    <string name="sequence_apply_all_phones">📡 सभी फ़ोन में सेट करें</string>
+    <string name="sequence_synced_all_toast">📡 सभी फ़ोन में यही QR सेट कर दिया गया है!</string>
 </resources>
