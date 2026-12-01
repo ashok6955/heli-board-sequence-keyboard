@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sequence_app_title">Sequence Setup</string>
+    <string name="sequence_app_title">HeliBoard</string>
     <string name="sequence_no_images_loaded">No images loaded</string>
     <string name="sequence_setup_hint">Upload separate images for WhatsApp, WhatsApp Image 2, and Chart, then use the buttons in the keyboard strip.</string>
     <string name="sequence_keyboard_hint">HeliBoard layout रहेगा, और shortcut row से आपका custom flow चलेगा. %1$s</string>

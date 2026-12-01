@@ -151,10 +151,14 @@ public class SequenceShortcutController {
     private void updateStatus(View root) {
         TextView status = root.findViewById(R.id.sequenceShortcutStatus);
         if (status != null) {
-            int w = repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).size();
+            java.util.List<String> wList = repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP);
+            int w = wList.size();
             int a = repository.getImageNames(SequenceImageRepository.TARGET_ARATTAI).size();
             int c = repository.getImageNames(SequenceImageRepository.TARGET_CHART).size();
-            status.setText(ime.getString(R.string.sequence_keyboard_backend_status, w, a, c));
+            String fixed = !repository.isBAutoMode() ? repository.getFixedBImageName() : null;
+            int fixedIdx = fixed != null ? wList.indexOf(fixed) : -1;
+            String bLabel = fixedIdx >= 0 ? ("b" + (fixedIdx + 1) + "_qr") : ("b_qr " + w);
+            status.setText(bLabel + " | n_qr " + a + " | C " + c);
         }
     }
 

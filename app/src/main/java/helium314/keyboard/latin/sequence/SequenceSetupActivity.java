@@ -254,13 +254,13 @@ public class SequenceSetupActivity extends Activity {
         String fixedBName = repository.getFixedBImageName();
         if (!isBAuto && fixedBName != null) {
             int fixedIdx = repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).indexOf(fixedBName);
-            bFixQrModeButton.setText(fixedIdx >= 0 ? "Fix QR: B" + (fixedIdx + 1) : getString(R.string.sequence_set_fix_qr));
+            bFixQrModeButton.setText(fixedIdx >= 0 ? "Fix QR: b" + (fixedIdx + 1) + "_qr" : getString(R.string.sequence_set_fix_qr));
         } else {
             bFixQrModeButton.setText(R.string.sequence_set_fix_qr);
         }
-        renderPreviewGrid(whatsappPreviewGrid, SequenceImageRepository.TARGET_WHATSAPP, "W");
-        renderPreviewGrid(arattaiPreviewGrid, SequenceImageRepository.TARGET_ARATTAI, "A");
-        renderPreviewGrid(chartPreviewGrid, SequenceImageRepository.TARGET_CHART, "C");
+        renderPreviewGrid(whatsappPreviewGrid, SequenceImageRepository.TARGET_WHATSAPP, "b");
+        renderPreviewGrid(arattaiPreviewGrid, SequenceImageRepository.TARGET_ARATTAI, "n");
+        renderPreviewGrid(chartPreviewGrid, SequenceImageRepository.TARGET_CHART, "c");
 
         int totalImages = repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).size()
                 + repository.getImageNames(SequenceImageRepository.TARGET_ARATTAI).size()
@@ -336,7 +336,7 @@ public class SequenceSetupActivity extends Activity {
             String state = isThisFixed
                     ? "FIXED"
                     : (i < currentIndex ? "sent" : (i == currentIndex ? "next" : "queued"));
-            previewName.setText(getString(R.string.sequence_preview_label, shortcutLabel, i + 1, state));
+            previewName.setText(shortcutLabel + (i + 1) + "_qr (" + state + ")");
             deleteButton.setOnClickListener(v -> {
                 if (repository.removeImage(target, imageName)) {
                     refreshUi();
