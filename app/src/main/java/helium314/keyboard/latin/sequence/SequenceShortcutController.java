@@ -43,6 +43,15 @@ public class SequenceShortcutController {
         bindClick(root, R.id.sequenceShortcutTextTwo, () -> insertPresetText(repository.getPresetTextTwo(), R.string.sequence_no_preset_two_saved));
         bindClick(root, R.id.sequenceShortcutChart, () -> sendNextImage(SequenceImageRepository.TARGET_CHART, null));
         bindClick(root, R.id.sequenceShortcutChartBoth, this::sendBothCharts);
+        bindClick(root, R.id.sequenceShortcutStatusBox, () -> toggleStatusBox(true));
+        bindClick(root, R.id.sequenceStatusClose, () -> toggleStatusBox(false));
+        bindClick(root, R.id.sequenceStatusDb, () -> insertGameStatus("📍 DELHI BAZAR"));
+        bindClick(root, R.id.sequenceStatusSg, () -> insertGameStatus("🙏 SHREE GANESH 🙏"));
+        bindClick(root, R.id.sequenceStatusFb, () -> insertGameStatus("🙏 FARIDABAD 🙏"));
+        bindClick(root, R.id.sequenceStatusGb, () -> insertGameStatus("📍 GHAZIABAD"));
+        bindClick(root, R.id.sequenceStatusGl, () -> insertGameStatus("📍 GALI"));
+        bindClick(root, R.id.sequenceStatusDs, () -> insertGameStatus("📍 DISAWAR"));
+        toggleStatusBox(false);
         updateStatus(root);
         setStripVisible(true);
         QrSyncClient.ensureListenerStarted(repository, () -> {
@@ -80,6 +89,32 @@ public class SequenceShortcutController {
             return;
         }
         inputConnection.commitText(text, 1);
+    }
+
+    private void toggleStatusBox(boolean show) {
+        if (boundRoot == null) return;
+        View mainRow = boundRoot.findViewById(R.id.sequenceMainShortcutRow);
+        View statusRow = boundRoot.findViewById(R.id.sequenceStatusBoxRow);
+        if (mainRow != null) {
+            mainRow.setVisibility(show ? View.GONE : View.VISIBLE);
+        }
+        if (statusRow != null) {
+            statusRow.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void insertGameStatus(String header) {
+        String fullText = header
+                + "\n\n⏰ LAST TIME — RESULT AANE TAK"
+                + "\n\n⚡ JAB TAK RESULT NAHI AATA, TAB TAK KAAM DALO"
+                + "\n\n👑 POWERED BY SUNNY JI";
+        InputConnection inputConnection = ime.getCurrentInputConnection();
+        if (inputConnection == null) {
+            Toast.makeText(ime, R.string.sequence_editor_not_ready, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        inputConnection.commitText(fullText, 1);
+        toggleStatusBox(false);
     }
 
     private void sendNextImage(String target, String packageName) {
