@@ -37,6 +37,16 @@
             android:textAllCaps="false" />
 
         <Button
+            android:id="@+id/sequenceShortcutArQr"
+            style="?attr/suggestionWordStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="@string/sequence_shortcut_ar_qr"
+            android:textAllCaps="false" />
+
+        <Button
             android:id="@+id/sequenceShortcutText"
             style="?attr/suggestionWordStyle"
             android:layout_width="0dp"
@@ -100,87 +110,110 @@
         android:id="@+id/sequenceStatusBoxRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:visibility="gone">
 
-        <Button
-            android:id="@+id/sequenceStatusDb"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_weight="1"
-            android:text="@string/sequence_status_db"
-            android:textAllCaps="false" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/sequenceStatusSg"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="3dp"
-            android:layout_weight="1"
-            android:text="@string/sequence_status_sg"
-            android:textAllCaps="false" />
+            <Button
+                android:id="@+id/sequenceStatusDb"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_status_db"
+                android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/sequenceStatusFb"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="3dp"
-            android:layout_weight="1"
-            android:text="@string/sequence_status_fb"
-            android:textAllCaps="false" />
+            <Button
+                android:id="@+id/sequenceStatusSg"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_status_sg"
+                android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/sequenceStatusGb"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="3dp"
-            android:layout_weight="1"
-            android:text="@string/sequence_status_gb"
-            android:textAllCaps="false" />
+            <Button
+                android:id="@+id/sequenceStatusFb"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_status_fb"
+                android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/sequenceStatusGl"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="3dp"
-            android:layout_weight="1"
-            android:text="@string/sequence_status_gl"
-            android:textAllCaps="false" />
+            <Button
+                android:id="@+id/sequenceStatusGb"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_status_gb"
+                android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/sequenceStatusDs"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="3dp"
-            android:layout_weight="1"
-            android:text="@string/sequence_status_ds"
-            android:textAllCaps="false" />
+            <Button
+                android:id="@+id/sequenceStatusGl"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_status_gl"
+                android:textAllCaps="false" />
 
-        <Button
-            android:id="@+id/sequenceStatusAr"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="3dp"
-            android:layout_weight="1"
-            android:text="@string/sequence_status_ar"
-            android:textAllCaps="false" />
+            <Button
+                android:id="@+id/sequenceStatusDs"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:text="@string/sequence_status_ds"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
-        <Button
-            android:id="@+id/sequenceStatusClose"
-            style="?attr/suggestionWordStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="3dp"
-            android:layout_weight="0.8"
-            android:text="@string/sequence_status_close"
-            android:textAllCaps="false" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/sequenceStatusAr"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1.3"
+                android:text="@string/sequence_status_ar"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/sequenceStatusHi"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1.3"
+                android:text="@string/sequence_status_hi"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/sequenceStatusClose"
+                style="?attr/suggestionWordStyle"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="0.8"
+                android:text="@string/sequence_status_close"
+                android:textAllCaps="false" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

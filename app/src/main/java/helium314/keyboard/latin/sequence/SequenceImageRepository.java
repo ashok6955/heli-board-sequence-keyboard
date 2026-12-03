@@ -41,11 +41,12 @@ public class SequenceImageRepository {
     private static final String BUNDLED_CHART_ASSET_DIR = "chart_posters";
     private static final String IMAGE_DIR = "sequence_images";
 
+    private final Context appContext;
     private final SharedPreferences prefs;
     private final File imageDir;
 
     public SequenceImageRepository(Context context) {
-        Context appContext = context.getApplicationContext();
+        this.appContext = context.getApplicationContext();
         prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         imageDir = new File(appContext.getFilesDir(), IMAGE_DIR);
         if (!imageDir.exists()) {
@@ -59,6 +60,24 @@ public class SequenceImageRepository {
             prefs.edit().putBoolean(KEY_SYNC_ALL_PHONES, true).putBoolean(KEY_SYNC_DEFAULT_ON, true).apply();
         }
         QrSyncClient.ensureListenerStarted(this, null);
+    }
+
+    public File getArQrFile() {
+        File destFile = new File(imageDir, "ar_enterprises_qr.jpg");
+        if (destFile.exists() && destFile.length() > 0L) {
+            return destFile;
+        }
+        try (InputStream in = appContext.getAssets().open("ar_qr/ar_enterprises_qr.jpg");
+             OutputStream out = new FileOutputStream(destFile)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return destFile;
+        } catch (IOException ignored) {
+            return null;
+        }
     }
 
     private void seedBundledNormalImagesIfNeeded(Context appContext) {

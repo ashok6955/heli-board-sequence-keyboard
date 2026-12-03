@@ -39,6 +39,7 @@ public class SequenceShortcutController {
         boundRoot = root;
         bindClick(root, R.id.sequenceShortcutWhatsapp, () -> sendNextImage(SequenceImageRepository.TARGET_WHATSAPP, PACKAGE_WHATSAPP));
         bindClick(root, R.id.sequenceShortcutArattai, () -> sendNextImage(SequenceImageRepository.TARGET_ARATTAI, PACKAGE_ARATTAI));
+        bindClick(root, R.id.sequenceShortcutArQr, this::sendArQrImage);
         bindClick(root, R.id.sequenceShortcutText, () -> insertPresetText(repository.getPresetText(), R.string.sequence_no_preset_saved));
         bindClick(root, R.id.sequenceShortcutTextTwo, () -> insertPresetText(repository.getPresetTextTwo(), R.string.sequence_no_preset_two_saved));
         bindClick(root, R.id.sequenceShortcutChart, () -> sendNextImage(SequenceImageRepository.TARGET_CHART, null));
@@ -52,6 +53,7 @@ public class SequenceShortcutController {
         bindClick(root, R.id.sequenceStatusGl, () -> insertGameStatus("📍 GALI"));
         bindClick(root, R.id.sequenceStatusDs, () -> insertGameStatus("📍 DISAWAR"));
         bindClick(root, R.id.sequenceStatusAr, this::insertArattaiOffer);
+        bindClick(root, R.id.sequenceStatusHi, this::insertWhatsappHi);
         toggleStatusBox(false);
         updateStatus(root);
         setStripVisible(true);
@@ -121,7 +123,7 @@ public class SequenceShortcutController {
     private void insertArattaiOffer() {
         String offerText = "👑 SUNNY JI — WhatsApp + Arattai 🇮🇳\n\n"
                 + "🎁 सभी ग्राहकों के लिए ख़ास ऑफर:\n"
-                + "Arattai पर पहली ₹200 की गेम पर ₹100 की गेम बिल्कुल FREE! (₹200 में ₹300 का काम)\n\n"
+                + "Arattai पर ₹100 की गेम के साथ ₹100 की गेम बिल्कुल FREE! (₹100 में ₹200 का काम)\n\n"
                 + "⚡ सबसे तेज़ OK • तुरंत हिसाब • 100% सेफ\n"
                 + "📲 डाउनलोड करें: https://play.google.com/store/apps/details?id=com.aratai.chat\n\n"
                 + "अभी \"HI\" भेजें! 👑";
@@ -134,12 +136,36 @@ public class SequenceShortcutController {
         toggleStatusBox(false);
     }
 
+    private void insertWhatsappHi() {
+        String hiText = "भाई 9654080647 WhatsApp पर एक बार \"HI\" भेज देना। 🙏 👉 https://wa.me/919654080647?text=Hi";
+        InputConnection inputConnection = ime.getCurrentInputConnection();
+        if (inputConnection == null) {
+            Toast.makeText(ime, R.string.sequence_editor_not_ready, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        inputConnection.commitText(hiText, 1);
+        toggleStatusBox(false);
+    }
+
+    private void sendArQrImage() {
+        File imageFile = repository.getArQrFile();
+        if (imageFile == null || !imageFile.exists()) {
+            Toast.makeText(ime, R.string.sequence_image_download_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        sendFileToEditor(imageFile, null, "AR QR", null);
+    }
+
     private void sendNextImage(String target, String packageName) {
         File imageFile = repository.getNextImageFile(target);
         if (imageFile == null || !imageFile.exists()) {
             Toast.makeText(ime, ime.getString(R.string.sequence_no_more_images_for_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
             return;
         }
+        sendFileToEditor(imageFile, packageName, targetLabel(target), target);
+    }
+
+    private void sendFileToEditor(File imageFile, String packageName, String label, String targetOrNull) {
 
         InputConnection inputConnection = ime.getCurrentInputConnection();
         EditorInfo editorInfo = ime.getCurrentInputEditorInfo();
@@ -165,7 +191,7 @@ public class SequenceShortcutController {
         }
 
         if (!committed) {
-            committed = launchShareFlow(contentUri, mimeType, packageName, targetLabel(target));
+            committed = launchShareFlow(contentUri, mimeType, packageName, label);
         }
 
         if (!committed) {
@@ -173,11 +199,13 @@ public class SequenceShortcutController {
             return;
         }
 
-        repository.advanceLooping(target);
-        if (boundRoot != null) {
-            updateStatus(boundRoot);
+        if (targetOrNull != null) {
+            repository.advanceLooping(targetOrNull);
+            if (boundRoot != null) {
+                updateStatus(boundRoot);
+            }
         }
-        Toast.makeText(ime, ime.getString(R.string.sequence_image_sent_to_target, targetLabel(target)), Toast.LENGTH_SHORT).show();
+        Toast.makeText(ime, ime.getString(R.string.sequence_image_sent_to_target, label), Toast.LENGTH_SHORT).show();
     }
 
     private void sendBothCharts() {

@@ -31,6 +31,7 @@
     <string name="sequence_shortcut_text_two">T2</string>
     <string name="sequence_shortcut_chart">C</string>
     <string name="sequence_shortcut_chart_both">CC</string>
+    <string name="sequence_shortcut_ar_qr">AR</string>
     <string name="sequence_shortcut_status_box">ST</string>
     <string name="sequence_status_db">DB</string>
     <string name="sequence_status_sg">SG</string>
@@ -38,7 +39,8 @@
     <string name="sequence_status_gb">GB</string>
     <string name="sequence_status_gl">GL</string>
     <string name="sequence_status_ds">DS</string>
-    <string name="sequence_status_ar">AR</string>
+    <string name="sequence_status_ar">OF</string>
+    <string name="sequence_status_hi">HI</string>
     <string name="sequence_status_close">✕</string>
     <string name="sequence_both_charts_sent">Both charts ready to send</string>
     <string name="sequence_add_whatsapp_images">Add Business Images</string>
