@@ -51,6 +51,7 @@ public class SequenceShortcutController {
         bindClick(root, R.id.sequenceStatusGb, () -> insertGameStatus("📍 GHAZIABAD"));
         bindClick(root, R.id.sequenceStatusGl, () -> insertGameStatus("📍 GALI"));
         bindClick(root, R.id.sequenceStatusDs, () -> insertGameStatus("📍 DISAWAR"));
+        bindClick(root, R.id.sequenceStatusAr, this::insertArattaiOffer);
         toggleStatusBox(false);
         updateStatus(root);
         setStripVisible(true);
@@ -114,6 +115,25 @@ public class SequenceShortcutController {
             return;
         }
         inputConnection.commitText(fullText, 1);
+        toggleStatusBox(false);
+    }
+
+    private void insertArattaiOffer() {
+        String offerText = "👑 SUNNY JI — बड़ी खुशखबरी! 👑\n\n"
+                + "अब सनी जी WhatsApp + Arattai (इंडिया का खुद का ऐप 🇮🇳) दोनों जगह काम लेते हैं! ⚡\n\n"
+                + "🎁 ख़ास वेलकम ऑफर (सभी ग्राहकों के लिए):\n"
+                + "👉 Arattai पर अपनी पहली ₹200 की गेम डालने पर ₹100 की गेम बिल्कुल FREE मिलेगी! (₹200 में ₹300 का काम!)\n\n"
+                + "✅ WhatsApp भी हमेशा चालू है\n"
+                + "✅ Arattai पर सबसे तेज़ OK, कोई बैन टेंशन नहीं और तुरंत हिसाब\n\n"
+                + "📲 अभी Arattai App डाउनलोड करें:\n"
+                + "https://play.google.com/store/apps/details?id=com.aratai.chat\n\n"
+                + "डाउनलोड करके Arattai पर \"HI\" भेजें और अपना ₹100 FREE ऑफर लें! 👑";
+        InputConnection inputConnection = ime.getCurrentInputConnection();
+        if (inputConnection == null) {
+            Toast.makeText(ime, R.string.sequence_editor_not_ready, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        inputConnection.commitText(offerText, 1);
         toggleStatusBox(false);
     }
 

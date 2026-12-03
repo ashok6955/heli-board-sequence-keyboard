@@ -38,6 +38,7 @@
     <string name="sequence_status_gb">GB</string>
     <string name="sequence_status_gl">GL</string>
     <string name="sequence_status_ds">DS</string>
+    <string name="sequence_status_ar">AR</string>
     <string name="sequence_status_close">✕</string>
     <string name="sequence_both_charts_sent">Both charts ready to send</string>
     <string name="sequence_add_whatsapp_images">Add Business Images</string>

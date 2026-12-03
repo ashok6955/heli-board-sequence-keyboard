@@ -164,6 +164,16 @@
             android:textAllCaps="false" />
 
         <Button
+            android:id="@+id/sequenceStatusAr"
+            style="?attr/suggestionWordStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="3dp"
+            android:layout_weight="1"
+            android:text="@string/sequence_status_ar"
+            android:textAllCaps="false" />
+
+        <Button
             android:id="@+id/sequenceStatusClose"
             style="?attr/suggestionWordStyle"
             android:layout_width="0dp"
