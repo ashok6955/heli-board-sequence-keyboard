@@ -121,12 +121,10 @@ public class SequenceShortcutController {
     }
 
     private void insertArattaiOffer() {
-        String offerText = "👑 SUNNY JI — WhatsApp + Arattai 🇮🇳\n\n"
-                + "🎁 सभी ग्राहकों के लिए ख़ास ऑफर:\n"
-                + "Arattai पर ₹100 की गेम के साथ ₹100 की गेम बिल्कुल FREE! (₹100 में ₹200 का काम)\n\n"
-                + "⚡ सबसे तेज़ OK • तुरंत हिसाब • 100% सेफ\n"
+        String offerText = "WhatsApp के बाद अब सनी जी Arattai Messenger पर भी हैं! 🚀\n\n"
+                + "🎁 वेलकम ऑफर: ₹100 के साथ ₹100 की गेम बिल्कुल फ्री (सभी ग्राहकों के लिए) 🎉\n\n"
                 + "📲 डाउनलोड करें: https://play.google.com/store/apps/details?id=com.aratai.chat\n\n"
-                + "अभी \"HI\" भेजें! 👑";
+                + "Powered by Sunny Ji";
         InputConnection inputConnection = ime.getCurrentInputConnection();
         if (inputConnection == null) {
             Toast.makeText(ime, R.string.sequence_editor_not_ready, Toast.LENGTH_SHORT).show();
