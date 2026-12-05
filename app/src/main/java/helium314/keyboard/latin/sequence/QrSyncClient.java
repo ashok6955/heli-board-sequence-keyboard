@@ -459,7 +459,7 @@ public class QrSyncClient {
                 JSONObject json = new JSONObject(map.toString());
                 json.put("ts", ts);
                 json.put("senderId", devId);
-                httpPatch(FIREBASE_BASE + "/statusTexts.json", json.toString());
+                httpPut(FIREBASE_BASE + "/statusTexts.json", json.toString());
             } catch (Exception ignored) {}
         });
     }
@@ -577,8 +577,16 @@ public class QrSyncClient {
     }
 
     private static void httpPatch(String urlStr, String jsonBody) throws Exception {
+        httpWrite("PATCH", urlStr, jsonBody);
+    }
+
+    private static void httpPut(String urlStr, String jsonBody) throws Exception {
+        httpWrite("PUT", urlStr, jsonBody);
+    }
+
+    private static void httpWrite(String method, String urlStr, String jsonBody) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-        conn.setRequestMethod("PATCH");
+        conn.setRequestMethod(method);
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
         conn.setDoOutput(true);
         conn.setConnectTimeout(10000);

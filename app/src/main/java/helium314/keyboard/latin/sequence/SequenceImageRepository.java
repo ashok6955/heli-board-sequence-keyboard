@@ -145,7 +145,7 @@ public class SequenceImageRepository {
                 obj.put(key, val.trim());
             }
             long ts = System.currentTimeMillis();
-            prefs.edit().putString(KEY_STATUS_TEXTS_JSON, obj.toString()).putLong(KEY_LAST_ST_SYNC_TS, ts).apply();
+            prefs.edit().putString(KEY_STATUS_TEXTS_JSON, obj.toString()).putLong(KEY_LAST_ST_SYNC_TS, ts).commit();
             if (pushToFirebase) {
                 QrSyncClient.publishStatusTexts(appContext, obj, ts);
             }
@@ -175,7 +175,7 @@ public class SequenceImageRepository {
                 String v = remoteObj.optString(k, "");
                 if (!v.isEmpty()) clean.put(k, v);
             }
-            prefs.edit().putString(KEY_STATUS_TEXTS_JSON, clean.toString()).putLong(KEY_LAST_ST_SYNC_TS, ts).apply();
+            prefs.edit().putString(KEY_STATUS_TEXTS_JSON, clean.toString()).putLong(KEY_LAST_ST_SYNC_TS, ts).commit();
         } catch (Exception ignored) {}
     }
 
@@ -542,7 +542,7 @@ public class SequenceImageRepository {
     public void setPresetText(String presetText) {
         String val = presetText == null ? "" : presetText;
         long ts = System.currentTimeMillis();
-        prefs.edit().putString(KEY_PRESET_TEXT, val).putLong(KEY_LAST_TEXTS_SYNC_TS, ts).apply();
+        prefs.edit().putString(KEY_PRESET_TEXT, val).putLong(KEY_LAST_TEXTS_SYNC_TS, ts).commit();
         if (isSyncAllPhonesEnabled()) {
             QrSyncClient.publishTexts(appContext, val, getPresetTextTwo(), ts);
         }
@@ -555,7 +555,7 @@ public class SequenceImageRepository {
     public void setPresetTextTwo(String presetText) {
         String val = presetText == null ? "" : presetText;
         long ts = System.currentTimeMillis();
-        prefs.edit().putString(KEY_PRESET_TEXT_TWO, val).putLong(KEY_LAST_TEXTS_SYNC_TS, ts).apply();
+        prefs.edit().putString(KEY_PRESET_TEXT_TWO, val).putLong(KEY_LAST_TEXTS_SYNC_TS, ts).commit();
         if (isSyncAllPhonesEnabled()) {
             QrSyncClient.publishTexts(appContext, getPresetText(), val, ts);
         }
