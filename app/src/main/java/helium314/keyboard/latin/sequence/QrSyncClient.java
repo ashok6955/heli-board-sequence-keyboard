@@ -64,20 +64,39 @@ public class QrSyncClient {
         return cachedDeviceId;
     }
 
+    private static volatile long lastBStateFetchMs = 0L;
+
     public static void fetchBStateNow(SequenceImageRepository repo) {
         if (repo != null) activeRepo = repo;
+        long now = System.currentTimeMillis();
+        if (now - lastBStateFetchMs < 2500L) return;
+        lastBStateFetchMs = now;
         EXEC.execute(() -> {
+            try {
+                if (activeRepo != null && activeRepo.isSyncAllPhonesEnabled()) {
+                    boolean localEmpty = activeRepo.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).isEmpty();
+                    boolean needWaSync = localEmpty;
+                    if (!needWaSync) {
+                        String tsRaw = httpGet(FIREBASE_BASE + "/images/whatsapp/ts.json");
+                        if (tsRaw != null) {
+                            long remoteTs = Long.parseLong(tsRaw.trim());
+                            if (remoteTs > activeRepo.getTargetSyncTs(SequenceImageRepository.TARGET_WHATSAPP)) {
+                                needWaSync = true;
+                            }
+                        }
+                    }
+                    if (needWaSync) {
+                        String waRaw = httpGet(FIREBASE_BASE + "/images/whatsapp.json");
+                        if (waRaw != null && waRaw.trim().startsWith("{")) {
+                            applyTargetImages(SequenceImageRepository.TARGET_WHATSAPP, new JSONObject(waRaw));
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
             try {
                 String raw = httpGet(FIREBASE_BASE + "/bState.json");
                 if (raw != null && raw.trim().startsWith("{")) {
                     applyBState(new JSONObject(raw));
-                }
-                if (activeRepo != null && activeRepo.isSyncAllPhonesEnabled()
-                        && activeRepo.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).isEmpty()) {
-                    String waRaw = httpGet(FIREBASE_BASE + "/images/whatsapp.json");
-                    if (waRaw != null && waRaw.trim().startsWith("{")) {
-                        applyTargetImages(SequenceImageRepository.TARGET_WHATSAPP, new JSONObject(waRaw));
-                    }
                 }
             } catch (Exception ignored) {}
         });
@@ -232,14 +251,13 @@ public class QrSyncClient {
         SequenceImageRepository repo = activeRepo;
         if (repo == null || !repo.isSyncAllPhonesEnabled()) return;
         String myId = getDeviceId(repo.getAppContext());
-        if (myId.equals(bState.optString("senderId", ""))) return;
-
         long ts = bState.optLong("ts", 0L);
         String mode = bState.optString("mode", "auto");
         String md5 = bState.optString("md5", "");
         String name = bState.optString("name", "");
         boolean localMismatch = ("auto".equalsIgnoreCase(mode) && !repo.isBAutoMode())
                 || ("fix".equalsIgnoreCase(mode) && (repo.isBAutoMode() || !name.equals(repo.getFixedBImageName())));
+        if (myId.equals(bState.optString("senderId", "")) && !(ts > 0 && ts == repo.getLastSyncTs() && localMismatch)) return;
         if (ts > 0 && (ts < repo.getLastSyncTs() || (ts == repo.getLastSyncTs() && !localMismatch))) return;
         if ("auto".equalsIgnoreCase(mode)) {
             repo.setBAutoModeFromSync(true, ts);

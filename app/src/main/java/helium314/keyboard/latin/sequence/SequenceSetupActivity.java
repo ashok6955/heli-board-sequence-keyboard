@@ -296,6 +296,7 @@ public class SequenceSetupActivity extends Activity {
         super.onResume();
         refreshUi();
         QrSyncClient.ensureListenerStarted(repository, () -> runOnUiThread(this::refreshUi));
+        QrSyncClient.fetchBStateNow(repository);
     }
 
     private void openPicker(String target) {

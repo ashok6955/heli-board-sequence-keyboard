@@ -91,6 +91,9 @@ public class SequenceShortcutController {
         if (strip != null) {
             strip.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
+        if (visible) {
+            QrSyncClient.fetchBStateNow(repository);
+        }
     }
 
     private void bindClick(View root, int id, Runnable action) {
