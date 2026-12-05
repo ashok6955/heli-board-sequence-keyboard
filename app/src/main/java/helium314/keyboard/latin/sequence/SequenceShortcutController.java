@@ -43,18 +43,36 @@ public class SequenceShortcutController {
         bindClick(root, R.id.sequenceShortcutText, () -> insertPresetText(repository.getPresetText(), R.string.sequence_no_preset_saved));
         bindClick(root, R.id.sequenceShortcutTextTwo, () -> insertPresetText(repository.getPresetTextTwo(), R.string.sequence_no_preset_two_saved));
         bindClick(root, R.id.sequenceShortcutChart, () -> sendNextImage(SequenceImageRepository.TARGET_CHART, null));
-        bindClick(root, R.id.sequenceShortcutChartBoth, this::sendBothCharts);
+        bindClick(root, R.id.sequenceShortcutChartBoth, () -> toggleCcBox(true));
+        bindClick(root, R.id.sequenceCcClose, () -> toggleCcBox(false));
+        bindClick(root, R.id.sequenceCcHandToHand, () -> {
+            sendNextImage(SequenceImageRepository.TARGET_H2H, null);
+            toggleCcBox(false);
+        });
+        bindClick(root, R.id.sequenceCcMorning, () -> {
+            sendNextImage(SequenceImageRepository.TARGET_MORNING, null);
+            toggleCcBox(false);
+        });
+        bindClick(root, R.id.sequenceCcExtraA, () -> {
+            sendNextImage(SequenceImageRepository.TARGET_A, null);
+            toggleCcBox(false);
+        });
+        bindClick(root, R.id.sequenceCcBoth, () -> {
+            sendBothCharts();
+            toggleCcBox(false);
+        });
         bindClick(root, R.id.sequenceShortcutStatusBox, () -> toggleStatusBox(true));
         bindClick(root, R.id.sequenceStatusClose, () -> toggleStatusBox(false));
-        bindClick(root, R.id.sequenceStatusDb, () -> insertGameStatus("📍 DELHI BAZAR"));
-        bindClick(root, R.id.sequenceStatusSg, () -> insertGameStatus("🙏 SHREE GANESH 🙏"));
-        bindClick(root, R.id.sequenceStatusFb, () -> insertGameStatus("🙏 FARIDABAD 🙏"));
-        bindClick(root, R.id.sequenceStatusGb, () -> insertGameStatus("📍 GHAZIABAD"));
-        bindClick(root, R.id.sequenceStatusGl, () -> insertGameStatus("📍 GALI"));
-        bindClick(root, R.id.sequenceStatusDs, () -> insertGameStatus("📍 DISAWAR"));
+        bindClick(root, R.id.sequenceStatusDb, () -> insertGameStatus("DB", "📍 DELHI BAZAR"));
+        bindClick(root, R.id.sequenceStatusSg, () -> insertGameStatus("SG", "🙏 SHREE GANESH 🙏"));
+        bindClick(root, R.id.sequenceStatusFb, () -> insertGameStatus("FB", "🙏 FARIDABAD 🙏"));
+        bindClick(root, R.id.sequenceStatusGb, () -> insertGameStatus("GB", "📍 GHAZIABAD"));
+        bindClick(root, R.id.sequenceStatusGl, () -> insertGameStatus("GL", "📍 GALI"));
+        bindClick(root, R.id.sequenceStatusDs, () -> insertGameStatus("DS", "📍 DISAWAR"));
         bindClick(root, R.id.sequenceStatusAr, this::insertArattaiOffer);
         bindClick(root, R.id.sequenceStatusHi, this::insertWhatsappHi);
         toggleStatusBox(false);
+        toggleCcBox(false);
         updateStatus(root);
         setStripVisible(true);
         QrSyncClient.ensureListenerStarted(repository, () -> {
@@ -62,6 +80,7 @@ public class SequenceShortcutController {
                 updateStatus(boundRoot);
             }
         });
+        QrSyncClient.fetchBStateNow(repository);
     }
 
     public void setStripVisible(boolean visible) {
@@ -98,6 +117,10 @@ public class SequenceShortcutController {
         if (boundRoot == null) return;
         View mainRow = boundRoot.findViewById(R.id.sequenceMainShortcutRow);
         View statusRow = boundRoot.findViewById(R.id.sequenceStatusBoxRow);
+        View ccRow = boundRoot.findViewById(R.id.sequenceCcBoxRow);
+        if (ccRow != null && show) {
+            ccRow.setVisibility(View.GONE);
+        }
         if (mainRow != null) {
             mainRow.setVisibility(show ? View.GONE : View.VISIBLE);
         }
@@ -106,11 +129,28 @@ public class SequenceShortcutController {
         }
     }
 
-    private void insertGameStatus(String header) {
-        String fullText = header
+    private void toggleCcBox(boolean show) {
+        if (boundRoot == null) return;
+        View mainRow = boundRoot.findViewById(R.id.sequenceMainShortcutRow);
+        View ccRow = boundRoot.findViewById(R.id.sequenceCcBoxRow);
+        View statusRow = boundRoot.findViewById(R.id.sequenceStatusBoxRow);
+        if (statusRow != null && show) {
+            statusRow.setVisibility(View.GONE);
+        }
+        if (mainRow != null) {
+            mainRow.setVisibility(show ? View.GONE : View.VISIBLE);
+        }
+        if (ccRow != null) {
+            ccRow.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void insertGameStatus(String key, String header) {
+        String defText = header
                 + "\n\n⏰ LAST TIME — RESULT AANE TAK"
                 + "\n\n⚡ JAB TAK RESULT NAHI AATA, TAB TAK KAAM DALO"
                 + "\n\n👑 POWERED BY SUNNY JI";
+        String fullText = repository.getStatusText(key, defText);
         InputConnection inputConnection = ime.getCurrentInputConnection();
         if (inputConnection == null) {
             Toast.makeText(ime, R.string.sequence_editor_not_ready, Toast.LENGTH_SHORT).show();
@@ -118,13 +158,15 @@ public class SequenceShortcutController {
         }
         inputConnection.commitText(fullText, 1);
         toggleStatusBox(false);
+        toggleCcBox(false);
     }
 
     private void insertArattaiOffer() {
-        String offerText = "WhatsApp के बाद अब सनी जी Arattai Messenger पर भी हैं! 🚀\n\n"
+        String defOffer = "WhatsApp के बाद अब सनी जी Arattai Messenger पर भी हैं! 🚀\n\n"
                 + "🎁 वेलकम ऑफर: ₹100 के साथ ₹100 की गेम बिल्कुल फ्री (सभी ग्राहकों के लिए) 🎉\n\n"
                 + "📲 डाउनलोड करें: https://play.google.com/store/apps/details?id=com.aratai.chat\n\n"
                 + "Powered by Sunny Ji";
+        String offerText = repository.getStatusText("OF", defOffer);
         InputConnection inputConnection = ime.getCurrentInputConnection();
         if (inputConnection == null) {
             Toast.makeText(ime, R.string.sequence_editor_not_ready, Toast.LENGTH_SHORT).show();
@@ -132,10 +174,12 @@ public class SequenceShortcutController {
         }
         inputConnection.commitText(offerText, 1);
         toggleStatusBox(false);
+        toggleCcBox(false);
     }
 
     private void insertWhatsappHi() {
-        String hiText = "भाई 9654080647 WhatsApp पर एक बार \"HI\" भेज देना। 🙏 👉 https://wa.me/919654080647?text=Hi";
+        String defHi = "भाई 9654080647 WhatsApp पर एक बार \"HI\" भेज देना। 🙏 👉 https://wa.me/919654080647?text=Hi";
+        String hiText = repository.getStatusText("HI", defHi);
         InputConnection inputConnection = ime.getCurrentInputConnection();
         if (inputConnection == null) {
             Toast.makeText(ime, R.string.sequence_editor_not_ready, Toast.LENGTH_SHORT).show();
@@ -143,15 +187,19 @@ public class SequenceShortcutController {
         }
         inputConnection.commitText(hiText, 1);
         toggleStatusBox(false);
+        toggleCcBox(false);
     }
 
     private void sendArQrImage() {
-        File imageFile = repository.getArQrFile();
+        File imageFile = repository.getNextImageFile(SequenceImageRepository.TARGET_AR_QR);
+        if (imageFile == null || !imageFile.exists()) {
+            imageFile = repository.getArQrFile();
+        }
         if (imageFile == null || !imageFile.exists()) {
             Toast.makeText(ime, R.string.sequence_image_download_failed, Toast.LENGTH_SHORT).show();
             return;
         }
-        sendFileToEditor(imageFile, null, "AR QR", null);
+        sendFileToEditor(imageFile, null, "AR QR", SequenceImageRepository.TARGET_AR_QR);
     }
 
     private void sendNextImage(String target, String packageName) {
@@ -164,6 +212,7 @@ public class SequenceShortcutController {
     }
 
     private void sendFileToEditor(File imageFile, String packageName, String label, String targetOrNull) {
+        imageFile = QrBrandStamper.stampIfQrTarget(ime, imageFile, targetOrNull);
 
         InputConnection inputConnection = ime.getCurrentInputConnection();
         EditorInfo editorInfo = ime.getCurrentInputEditorInfo();
@@ -214,12 +263,23 @@ public class SequenceShortcutController {
         }
 
         List<File> selectedFiles = new ArrayList<>();
-        for (String name : chartNames) {
-            String lower = name.toLowerCase();
-            if (lower.contains("hand_to_hand") || lower.contains("morning_hisab")) {
-                File f = new File(repository.getImageDir(), name);
-                if (f.exists()) {
-                    selectedFiles.add(f);
+        List<String> customCc = repository.getCcSelectedImages();
+        if (!customCc.isEmpty()) {
+            for (String name : customCc) {
+                if (chartNames.contains(name)) {
+                    File f = new File(repository.getImageDir(), name);
+                    if (f.exists()) selectedFiles.add(f);
+                }
+            }
+        }
+        if (selectedFiles.isEmpty()) {
+            for (String name : chartNames) {
+                String lower = name.toLowerCase();
+                if (lower.contains("hand_to_hand") || lower.contains("morning_hisab")) {
+                    File f = new File(repository.getImageDir(), name);
+                    if (f.exists()) {
+                        selectedFiles.add(f);
+                    }
                 }
             }
         }
@@ -316,6 +376,15 @@ public class SequenceShortcutController {
         }
         if (SequenceImageRepository.TARGET_CHART.equals(target)) {
             return ime.getString(R.string.sequence_chart_label);
+        }
+        if (SequenceImageRepository.TARGET_H2H.equals(target)) {
+            return "H (Hand to Hand)";
+        }
+        if (SequenceImageRepository.TARGET_MORNING.equals(target)) {
+            return "M (Morning)";
+        }
+        if (SequenceImageRepository.TARGET_A.equals(target)) {
+            return "A (Category A)";
         }
         return ime.getString(R.string.sequence_whatsapp_label);
     }

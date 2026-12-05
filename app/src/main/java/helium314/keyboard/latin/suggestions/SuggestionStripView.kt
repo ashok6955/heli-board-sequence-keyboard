@@ -619,6 +619,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         super.onAttachedToWindow()
         SunnyStatsClient.start(context)
         SunnyStatsClient.addListener(sunnyStatsListener)
+        sunnyStatsBar?.post { sunnyStatsBar.text = SunnyStatsClient.getCurrentSummary() }
+        SunnyStatsClient.refreshNow(context)
     }
 
     companion object {

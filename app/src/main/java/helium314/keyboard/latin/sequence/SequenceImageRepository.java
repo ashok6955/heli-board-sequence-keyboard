@@ -23,6 +23,10 @@ public class SequenceImageRepository {
     public static final String TARGET_WHATSAPP = "whatsapp";
     public static final String TARGET_ARATTAI = "arattai";
     public static final String TARGET_CHART = "chart";
+    public static final String TARGET_AR_QR = "ar_qr";
+    public static final String TARGET_H2H = "hand_to_hand";
+    public static final String TARGET_MORNING = "morning";
+    public static final String TARGET_A = "extra_a";
 
     private static final String PREFS_NAME = "sequence_shortcuts_prefs";
     private static final String KEY_PRESET_TEXT = "preset_text";
@@ -34,6 +38,12 @@ public class SequenceImageRepository {
     private static final String KEY_B_AUTO_MODE = "b_auto_mode";
     private static final String KEY_B_FIXED_IMAGE = "b_fixed_image_name";
     private static final String KEY_LAST_SYNC_TS = "qr_last_sync_ts";
+    private static final String KEY_LAST_TEXTS_SYNC_TS = "kb_texts_sync_ts";
+    private static final String KEY_LAST_ST_SYNC_TS = "kb_st_sync_ts";
+    private static final String KEY_LAST_AR_SYNC_TS = "kb_ar_sync_ts";
+    private static final String KEY_LAST_CC_SYNC_TS = "kb_cc_sync_ts";
+    private static final String KEY_STATUS_TEXTS_JSON = "kb_status_texts_json";
+    private static final String KEY_CC_SELECTED_JSON = "kb_cc_selected_json";
     private static final String KEY_SYNC_ALL_PHONES = "sync_all_phones_enabled";
     private static final String KEY_SYNC_DEFAULT_ON = "sync_all_phones_default_on_v2";
     private static final String BUNDLED_NORMAL_ASSET_DIR = "normal_qr";
@@ -54,7 +64,9 @@ public class SequenceImageRepository {
         }
         seedBundledNormalImagesIfNeeded(appContext);
         seedBundledBusinessImagesIfNeeded(appContext);
+        restoreBundledBusinessHdFilesIfNeeded(appContext);
         seedBundledChartImagesIfNeeded(appContext);
+        seedBundledArQrIfNeeded();
         deduplicateAllTargetsIfNeeded();
         if (!prefs.getBoolean(KEY_SYNC_DEFAULT_ON, false)) {
             prefs.edit().putBoolean(KEY_SYNC_ALL_PHONES, true).putBoolean(KEY_SYNC_DEFAULT_ON, true).apply();
@@ -80,6 +92,155 @@ public class SequenceImageRepository {
         }
     }
 
+    public void resetArQrToDefault(boolean pushToFirebase) {
+        File destFile = new File(imageDir, "ar_enterprises_qr.jpg");
+        if (destFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            destFile.delete();
+        }
+        File restored = getArQrFile();
+        if (pushToFirebase) {
+            long ts = System.currentTimeMillis();
+            prefs.edit().putLong(KEY_LAST_AR_SYNC_TS, ts).apply();
+            QrSyncClient.publishArQr(appContext, restored, ts);
+        }
+    }
+
+    public void publishArQrToAllPhones() {
+        long ts = System.currentTimeMillis();
+        prefs.edit().putLong(KEY_LAST_AR_SYNC_TS, ts).apply();
+        QrSyncClient.publishArQr(appContext, getArQrFile(), ts);
+    }
+
+    public long getLastArQrSyncTs() {
+        return prefs.getLong(KEY_LAST_AR_SYNC_TS, 0L);
+    }
+
+    public void applyArQrFromSync(String b64, long ts) {
+        prefs.edit().putLong(KEY_LAST_AR_SYNC_TS, ts).apply();
+        File destFile = new File(imageDir, "ar_enterprises_qr.jpg");
+        if (b64 == null || b64.isEmpty()) {
+            resetArQrToDefault(false);
+        } else {
+            QrSyncClient.writeBase64Public(b64, destFile);
+        }
+    }
+
+    public String getStatusText(String key, String defaultText) {
+        try {
+            org.json.JSONObject obj = new org.json.JSONObject(prefs.getString(KEY_STATUS_TEXTS_JSON, "{}"));
+            String val = obj.optString(key, "");
+            return val.isEmpty() ? defaultText : val;
+        } catch (Exception e) {
+            return defaultText;
+        }
+    }
+
+    public void setStatusText(String key, String val, boolean pushToFirebase) {
+        try {
+            org.json.JSONObject obj = new org.json.JSONObject(prefs.getString(KEY_STATUS_TEXTS_JSON, "{}"));
+            if (val == null || val.trim().isEmpty()) {
+                obj.remove(key);
+            } else {
+                obj.put(key, val.trim());
+            }
+            long ts = System.currentTimeMillis();
+            prefs.edit().putString(KEY_STATUS_TEXTS_JSON, obj.toString()).putLong(KEY_LAST_ST_SYNC_TS, ts).apply();
+            if (pushToFirebase) {
+                QrSyncClient.publishStatusTexts(appContext, obj, ts);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    public void publishAllStatusTextsToAllPhones() {
+        try {
+            org.json.JSONObject obj = new org.json.JSONObject(prefs.getString(KEY_STATUS_TEXTS_JSON, "{}"));
+            long ts = System.currentTimeMillis();
+            prefs.edit().putLong(KEY_LAST_ST_SYNC_TS, ts).apply();
+            QrSyncClient.publishStatusTexts(appContext, obj, ts);
+        } catch (Exception ignored) {}
+    }
+
+    public long getLastStatusTextsSyncTs() {
+        return prefs.getLong(KEY_LAST_ST_SYNC_TS, 0L);
+    }
+
+    public void setStatusTextsFromSync(org.json.JSONObject remoteObj, long ts) {
+        try {
+            org.json.JSONObject clean = new org.json.JSONObject();
+            java.util.Iterator<String> keys = remoteObj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                if ("ts".equals(k) || "senderId".equals(k)) continue;
+                String v = remoteObj.optString(k, "");
+                if (!v.isEmpty()) clean.put(k, v);
+            }
+            prefs.edit().putString(KEY_STATUS_TEXTS_JSON, clean.toString()).putLong(KEY_LAST_ST_SYNC_TS, ts).apply();
+        } catch (Exception ignored) {}
+    }
+
+    private void seedBundledArQrIfNeeded() {
+        if (!getImageNames(TARGET_AR_QR).isEmpty()) return;
+        File def = getArQrFile();
+        if (def != null && def.exists()) {
+            List<String> list = new ArrayList<>();
+            list.add(def.getName());
+            saveImageNames(TARGET_AR_QR, list);
+            setCurrentIndex(TARGET_AR_QR, 0);
+        }
+    }
+
+    public List<String> getCcSelectedImages() {
+        String raw = prefs.getString(KEY_CC_SELECTED_JSON, "[]");
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                String s = arr.optString(i, "");
+                if (!s.isEmpty()) out.add(s);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    public void setCcSelectedImages(List<String> names, boolean pushToFirebase) {
+        JSONArray arr = new JSONArray(names == null ? new ArrayList<>() : names);
+        long ts = System.currentTimeMillis();
+        prefs.edit().putString(KEY_CC_SELECTED_JSON, arr.toString()).putLong(KEY_LAST_CC_SYNC_TS, ts).apply();
+        if (pushToFirebase) {
+            QrSyncClient.publishCcSelection(appContext, names, ts);
+        }
+    }
+
+    public long getLastCcSyncTs() {
+        return prefs.getLong(KEY_LAST_CC_SYNC_TS, 0L);
+    }
+
+    public void setCcSelectedFromSync(List<String> names, long ts) {
+        JSONArray arr = new JSONArray(names == null ? new ArrayList<>() : names);
+        prefs.edit().putString(KEY_CC_SELECTED_JSON, arr.toString()).putLong(KEY_LAST_CC_SYNC_TS, ts).apply();
+    }
+
+    public void publishSingleImageToAllPhones(String target, String imageName) {
+        long ts = System.currentTimeMillis();
+        setTargetSyncTs(target, ts);
+        List<String> order = getImageNames(target);
+        List<File> files = new ArrayList<>();
+        if (imageName != null && !imageName.isEmpty()) {
+            files.add(new File(imageDir, imageName));
+        }
+        QrSyncClient.publishImagesAdded(appContext, target, order, files, ts);
+    }
+
+    public void publishTargetToAllPhones(String target) {
+        long ts = System.currentTimeMillis();
+        setTargetSyncTs(target, ts);
+        List<String> names = getImageNames(target);
+        List<File> files = new ArrayList<>();
+        for (String n : names) files.add(new File(imageDir, n));
+        QrSyncClient.publishImagesAdded(appContext, target, names, files, ts);
+    }
+
     private void seedBundledNormalImagesIfNeeded(Context appContext) {
         if (prefs.getBoolean(KEY_BUNDLED_NORMAL_QR, false)) {
             return;
@@ -90,7 +251,7 @@ public class SequenceImageRepository {
                 return;
             }
             Arrays.sort(assetFiles);
-            clearTarget(TARGET_ARATTAI);
+            clearTargetLocal(TARGET_ARATTAI);
             List<String> importedNames = new ArrayList<>();
             byte[] buffer = new byte[8192];
             for (String assetName : assetFiles) {
@@ -152,6 +313,34 @@ public class SequenceImageRepository {
         }
     }
 
+    private void restoreBundledBusinessHdFilesIfNeeded(Context appContext) {
+        final String key = "bundled_business_qr_hd_v2";
+        if (prefs.getBoolean(key, false)) {
+            return;
+        }
+        try {
+            String[] assetFiles = appContext.getAssets().list(BUNDLED_BUSINESS_ASSET_DIR);
+            if (assetFiles == null || assetFiles.length == 0) {
+                return;
+            }
+            byte[] buffer = new byte[8192];
+            for (String assetName : assetFiles) {
+                String destName = "b_" + assetName;
+                File destFile = new File(imageDir, destName);
+                try (InputStream in = appContext.getAssets().open(BUNDLED_BUSINESS_ASSET_DIR + "/" + assetName);
+                     OutputStream out = new FileOutputStream(destFile, false)) {
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                }
+            }
+            prefs.edit().putBoolean(key, true).apply();
+        } catch (IOException ignored) {
+        }
+    }
+
     private void seedBundledChartImagesIfNeeded(Context appContext) {
         if (prefs.getBoolean(KEY_BUNDLED_CHART_POSTER, false)) {
             return;
@@ -162,7 +351,7 @@ public class SequenceImageRepository {
                 return;
             }
             Arrays.sort(assetFiles);
-            clearTarget(TARGET_CHART);
+            clearTargetLocal(TARGET_CHART);
             List<String> existing = new ArrayList<>(getImageNames(TARGET_CHART));
             List<String> importedNames = new ArrayList<>();
             byte[] buffer = new byte[8192];
@@ -245,6 +434,10 @@ public class SequenceImageRepository {
         }
     }
 
+    public Context getAppContext() {
+        return appContext;
+    }
+
     public File getImageDir() {
         return imageDir;
     }
@@ -280,6 +473,15 @@ public class SequenceImageRepository {
         List<String> merged = new ArrayList<>(getImageNames(target));
         merged.addAll(newNames);
         saveImageNames(target, merged);
+        if (isSyncAllPhonesEnabled()) {
+            long ts = System.currentTimeMillis();
+            setTargetSyncTs(target, ts);
+            List<File> addedFiles = new ArrayList<>();
+            for (String n : newNames) {
+                addedFiles.add(new File(imageDir, n));
+            }
+            QrSyncClient.publishImagesAdded(appContext, target, merged, addedFiles, ts);
+        }
     }
 
     public boolean removeImage(String target, String imageName) {
@@ -305,6 +507,11 @@ public class SequenceImageRepository {
 
         saveImageNames(target, names);
         setCurrentIndex(target, Math.max(currentIndex, 0));
+        if (isSyncAllPhonesEnabled()) {
+            long ts = System.currentTimeMillis();
+            setTargetSyncTs(target, ts);
+            QrSyncClient.publishImageRemoved(appContext, target, names, imageName, ts);
+        }
         return true;
     }
 
@@ -325,6 +532,7 @@ public class SequenceImageRepository {
         setCurrentIndex(TARGET_WHATSAPP, 0);
         setCurrentIndex(TARGET_ARATTAI, 0);
         setCurrentIndex(TARGET_CHART, 0);
+        setCurrentIndex(TARGET_AR_QR, 0);
     }
 
     public String getPresetText() {
@@ -332,7 +540,12 @@ public class SequenceImageRepository {
     }
 
     public void setPresetText(String presetText) {
-        prefs.edit().putString(KEY_PRESET_TEXT, presetText == null ? "" : presetText).apply();
+        String val = presetText == null ? "" : presetText;
+        long ts = System.currentTimeMillis();
+        prefs.edit().putString(KEY_PRESET_TEXT, val).putLong(KEY_LAST_TEXTS_SYNC_TS, ts).apply();
+        if (isSyncAllPhonesEnabled()) {
+            QrSyncClient.publishTexts(appContext, val, getPresetTextTwo(), ts);
+        }
     }
 
     public String getPresetTextTwo() {
@@ -340,7 +553,64 @@ public class SequenceImageRepository {
     }
 
     public void setPresetTextTwo(String presetText) {
-        prefs.edit().putString(KEY_PRESET_TEXT_TWO, presetText == null ? "" : presetText).apply();
+        String val = presetText == null ? "" : presetText;
+        long ts = System.currentTimeMillis();
+        prefs.edit().putString(KEY_PRESET_TEXT_TWO, val).putLong(KEY_LAST_TEXTS_SYNC_TS, ts).apply();
+        if (isSyncAllPhonesEnabled()) {
+            QrSyncClient.publishTexts(appContext, getPresetText(), val, ts);
+        }
+    }
+
+    public long getLastTextsSyncTs() {
+        return prefs.getLong(KEY_LAST_TEXTS_SYNC_TS, 0L);
+    }
+
+    public void setPresetTextsFromSync(String preset1, String preset2, long ts) {
+        prefs.edit()
+                .putString(KEY_PRESET_TEXT, preset1 == null ? "" : preset1)
+                .putString(KEY_PRESET_TEXT_TWO, preset2 == null ? "" : preset2)
+                .putLong(KEY_LAST_TEXTS_SYNC_TS, ts)
+                .apply();
+    }
+
+    public long getTargetSyncTs(String target) {
+        return prefs.getLong("target_sync_ts_" + target, 0L);
+    }
+
+    private void setTargetSyncTs(String target, long ts) {
+        prefs.edit().putLong("target_sync_ts_" + target, ts).apply();
+    }
+
+    public void replaceTargetImagesFromSync(String target, List<String> newOrder, long ts) {
+        List<String> oldNames = getImageNames(target);
+        Set<String> keepSet = new HashSet<>(newOrder);
+        for (String old : oldNames) {
+            if (!keepSet.contains(old)) {
+                File f = new File(imageDir, old);
+                if (f.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+        }
+        saveImageNames(target, newOrder);
+        setTargetSyncTs(target, ts);
+    }
+
+    public void seedAllToFirebase() {
+        long ts = System.currentTimeMillis();
+        QrSyncClient.publishTexts(appContext, getPresetText(), getPresetTextTwo(), ts);
+        publishAllStatusTextsToAllPhones();
+        publishArQrToAllPhones();
+        for (String target : new String[]{TARGET_WHATSAPP, TARGET_ARATTAI, TARGET_CHART, TARGET_AR_QR, TARGET_H2H, TARGET_MORNING, TARGET_A}) {
+            List<String> names = getImageNames(target);
+            if (!names.isEmpty()) {
+                List<File> files = new ArrayList<>();
+                for (String n : names) files.add(new File(imageDir, n));
+                QrSyncClient.publishImagesAdded(appContext, target, names, files, ts);
+            }
+        }
+        publishCurrentBStateToAllPhones();
     }
 
     public int getRemainingCount(String target) {
@@ -352,23 +622,18 @@ public class SequenceImageRepository {
     }
 
     public boolean isSyncAllPhonesEnabled() {
-        return prefs.getBoolean(KEY_SYNC_ALL_PHONES, true);
+        return true;
     }
 
     public void setSyncAllPhonesEnabled(boolean enabled) {
-        prefs.edit().putBoolean(KEY_SYNC_ALL_PHONES, enabled).apply();
-        if (enabled) {
-            publishCurrentBStateToAllPhones();
-        }
+        publishCurrentBStateToAllPhones();
     }
 
     public void publishCurrentBStateToAllPhones() {
         long ts = System.currentTimeMillis();
-        prefs.edit().putLong(KEY_LAST_SYNC_TS, ts).apply();
+        prefs.edit().putLong(KEY_LAST_SYNC_TS, ts).commit();
         String fixed = getFixedBImageName();
-        if (isBAutoMode() || fixed == null) {
-            QrSyncClient.publishState("auto", "", "", ts);
-        } else {
+        if (!isBAutoMode() && fixed != null) {
             String md5 = computeMd5(new File(imageDir, fixed));
             QrSyncClient.publishState("fix", md5, fixed, ts);
         }
@@ -376,7 +641,7 @@ public class SequenceImageRepository {
 
     public void setBAutoMode(boolean auto) {
         long ts = System.currentTimeMillis();
-        prefs.edit().putBoolean(KEY_B_AUTO_MODE, auto).putLong(KEY_LAST_SYNC_TS, ts).apply();
+        prefs.edit().putBoolean(KEY_B_AUTO_MODE, auto).putLong(KEY_LAST_SYNC_TS, ts).commit();
         if (isSyncAllPhonesEnabled()) {
             if (auto) {
                 QrSyncClient.publishState("auto", "", "", ts);
@@ -402,12 +667,12 @@ public class SequenceImageRepository {
     public void setFixedBImageName(String imageName) {
         long ts = System.currentTimeMillis();
         if (imageName == null || imageName.isEmpty()) {
-            prefs.edit().remove(KEY_B_FIXED_IMAGE).putBoolean(KEY_B_AUTO_MODE, true).putLong(KEY_LAST_SYNC_TS, ts).apply();
+            prefs.edit().remove(KEY_B_FIXED_IMAGE).putBoolean(KEY_B_AUTO_MODE, true).putLong(KEY_LAST_SYNC_TS, ts).commit();
             if (isSyncAllPhonesEnabled()) {
                 QrSyncClient.publishState("auto", "", "", ts);
             }
         } else {
-            prefs.edit().putString(KEY_B_FIXED_IMAGE, imageName).putBoolean(KEY_B_AUTO_MODE, false).putLong(KEY_LAST_SYNC_TS, ts).apply();
+            prefs.edit().putString(KEY_B_FIXED_IMAGE, imageName).putBoolean(KEY_B_AUTO_MODE, false).putLong(KEY_LAST_SYNC_TS, ts).commit();
             if (isSyncAllPhonesEnabled()) {
                 String md5 = computeMd5(new File(imageDir, imageName));
                 QrSyncClient.publishState("fix", md5, imageName, ts);
@@ -420,12 +685,12 @@ public class SequenceImageRepository {
     }
 
     public void setBAutoModeFromSync(boolean auto, long ts) {
-        prefs.edit().putBoolean(KEY_B_AUTO_MODE, auto).putLong(KEY_LAST_SYNC_TS, ts).apply();
+        prefs.edit().putBoolean(KEY_B_AUTO_MODE, auto).putLong(KEY_LAST_SYNC_TS, ts).commit();
     }
 
     public void setFixedBImageFromSync(String imageName, long ts) {
         if (imageName == null || imageName.isEmpty()) return;
-        prefs.edit().putString(KEY_B_FIXED_IMAGE, imageName).putBoolean(KEY_B_AUTO_MODE, false).putLong(KEY_LAST_SYNC_TS, ts).apply();
+        prefs.edit().putString(KEY_B_FIXED_IMAGE, imageName).putBoolean(KEY_B_AUTO_MODE, false).putLong(KEY_LAST_SYNC_TS, ts).commit();
     }
 
     public String findWhatsAppImageByMd5OrName(String md5, String name) {
@@ -460,6 +725,15 @@ public class SequenceImageRepository {
     }
 
     public void clearTarget(String target) {
+        clearTargetLocal(target);
+        if (isSyncAllPhonesEnabled()) {
+            long ts = System.currentTimeMillis();
+            setTargetSyncTs(target, ts);
+            QrSyncClient.publishTargetCleared(appContext, target, ts);
+        }
+    }
+
+    private void clearTargetLocal(String target) {
         List<String> names = getImageNames(target);
         for (String name : names) {
             File file = new File(imageDir, name);
@@ -480,6 +754,10 @@ public class SequenceImageRepository {
         clearTarget(TARGET_WHATSAPP);
         clearTarget(TARGET_ARATTAI);
         clearTarget(TARGET_CHART);
+        clearTarget(TARGET_AR_QR);
+        clearTarget(TARGET_H2H);
+        clearTarget(TARGET_MORNING);
+        clearTarget(TARGET_A);
     }
 
     public void advanceLooping(String target) {

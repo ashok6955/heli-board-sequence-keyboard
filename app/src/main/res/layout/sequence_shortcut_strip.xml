@@ -216,4 +216,62 @@
                 android:textAllCaps="false" />
         </LinearLayout>
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/sequenceCcBoxRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/sequenceCcHandToHand"
+            style="?attr/suggestionWordStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:text="H"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/sequenceCcMorning"
+            style="?attr/suggestionWordStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="M"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/sequenceCcExtraA"
+            style="?attr/suggestionWordStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="A"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/sequenceCcBoth"
+            style="?attr/suggestionWordStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="CC"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/sequenceCcClose"
+            style="?attr/suggestionWordStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="0.8"
+            android:text="@string/sequence_status_close"
+            android:textAllCaps="false" />
+    </LinearLayout>
 </LinearLayout>

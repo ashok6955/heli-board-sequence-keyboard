@@ -11,7 +11,7 @@
     <ImageView
         android:id="@+id/previewImage"
         android:layout_width="match_parent"
-        android:layout_height="120dp"
+        android:layout_height="115dp"
         android:adjustViewBounds="true"
         android:background="@android:color/white"
         android:scaleType="centerCrop" />
@@ -20,25 +20,42 @@
         android:id="@+id/previewName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="5dp"
         android:maxLines="2"
         android:textColor="@android:color/black"
-        android:textSize="13sp" />
+        android:textSize="12sp"
+        android:textStyle="bold" />
 
     <Button
         android:id="@+id/deleteImageButton"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_height="34dp"
+        android:layout_marginTop="5dp"
+        android:padding="2dp"
         android:text="@string/sequence_delete_image"
-        android:textAllCaps="false" />
+        android:textAllCaps="false"
+        android:textSize="11.5sp" />
+
+    <Button
+        android:id="@+id/updateSingleImageAllPhonesButton"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:layout_marginTop="4dp"
+        android:backgroundTint="#0284C7"
+        android:padding="2dp"
+        android:text="🌐 Update All"
+        android:textAllCaps="false"
+        android:textColor="@android:color/white"
+        android:textSize="11.5sp" />
 
     <Button
         android:id="@+id/setFixQrButton"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="34dp"
         android:layout_marginTop="4dp"
+        android:padding="2dp"
         android:text="@string/sequence_set_fix_qr"
         android:textAllCaps="false"
+        android:textSize="11.5sp"
         android:visibility="gone" />
 </LinearLayout>

@@ -45,6 +45,7 @@ import helium314.keyboard.settings.SettingsActivity;
 
 public class SequenceSetupActivity extends Activity {
     private static final int REQUEST_PICK_IMAGES = 1001;
+    private static final int REQUEST_PICK_AR_QR = 1002;
 
     private SequenceImageRepository repository;
     private TextView statusText;
@@ -52,16 +53,28 @@ public class SequenceSetupActivity extends Activity {
     private TextView whatsappSummary;
     private TextView arattaiSummary;
     private TextView chartSummary;
+    private TextView h2hSummary;
+    private TextView morningSummary;
+    private TextView extraASummary;
+    private TextView arSummary;
+    private TextView ccSummary;
     private GridLayout whatsappPreviewGrid;
     private GridLayout arattaiPreviewGrid;
     private GridLayout chartPreviewGrid;
+    private GridLayout h2hPreviewGrid;
+    private GridLayout morningPreviewGrid;
+    private GridLayout extraAPreviewGrid;
+    private GridLayout arPreviewGrid;
     private EditText presetTextInput;
     private EditText presetTextTwoInput;
+    private EditText stTextInput;
     private Button bAutoModeButton;
     private Button bFixQrModeButton;
     private Button syncAllPhonesToggleButton;
     private Button applyFixToAllPhonesButton;
     private String activeTarget = SequenceImageRepository.TARGET_WHATSAPP;
+    private String selectedStKey = "DB";
+    private final java.util.Map<String, Button> stButtons = new java.util.LinkedHashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,6 +90,12 @@ public class SequenceSetupActivity extends Activity {
         whatsappPreviewGrid = findViewById(R.id.whatsappPreviewGrid);
         arattaiPreviewGrid = findViewById(R.id.arattaiPreviewGrid);
         chartPreviewGrid = findViewById(R.id.chartPreviewGrid);
+        h2hSummary = findViewById(R.id.h2hSummary);
+        morningSummary = findViewById(R.id.morningSummary);
+        extraASummary = findViewById(R.id.extraASummary);
+        h2hPreviewGrid = findViewById(R.id.h2hPreviewGrid);
+        morningPreviewGrid = findViewById(R.id.morningPreviewGrid);
+        extraAPreviewGrid = findViewById(R.id.extraAPreviewGrid);
         presetTextInput = findViewById(R.id.presetTextInput);
         presetTextTwoInput = findViewById(R.id.presetTextTwoInput);
         Button addWhatsAppButton = findViewById(R.id.addWhatsAppImagesButton);
@@ -99,15 +118,83 @@ public class SequenceSetupActivity extends Activity {
         syncAllPhonesToggleButton = findViewById(R.id.syncAllPhonesToggleButton);
         applyFixToAllPhonesButton = findViewById(R.id.applyFixToAllPhonesButton);
 
+        syncAllPhonesToggleButton.setText("🟢 Firebase Live Sync: Always ON");
         syncAllPhonesToggleButton.setOnClickListener(v -> {
-            boolean next = !repository.isSyncAllPhonesEnabled();
-            repository.setSyncAllPhonesEnabled(next);
+            repository.seedAllToFirebase();
             refreshUi();
-            Toast.makeText(this, next ? "🌐 Auto-Sync All Phones ON" : "🌐 Auto-Sync All Phones OFF", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "🟢 Pure Firebase Live Sync Active!", Toast.LENGTH_SHORT).show();
         });
         applyFixToAllPhonesButton.setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_WHATSAPP);
             repository.publishCurrentBStateToAllPhones();
-            Toast.makeText(this, R.string.sequence_synced_all_toast, Toast.LENGTH_SHORT).show();
+            refreshUi();
+            Toast.makeText(this, "🌐 Business / Fix QR synced to all phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        findViewById(R.id.updateArattaiAllPhonesButton).setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_ARATTAI);
+            Toast.makeText(this, "🌐 Normal images synced to all phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        findViewById(R.id.updateChartAllPhonesButton).setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_CHART);
+            Toast.makeText(this, "🌐 Chart images synced to all phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        ccSummary = findViewById(R.id.ccSummary);
+        findViewById(R.id.ccEditButton).setOnClickListener(v -> showEditCcChartsDialog());
+        findViewById(R.id.ccUpdateAllButton).setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_CHART);
+            repository.setCcSelectedImages(repository.getCcSelectedImages(), true);
+            Toast.makeText(this, "🌐 CC Charts synced to all phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        findViewById(R.id.updatePresetOneAllPhonesButton).setOnClickListener(v -> {
+            repository.setPresetText(presetTextInput.getText().toString().trim());
+            refreshUi();
+            Toast.makeText(this, "🌐 Text 1 updated on ALL phones!", Toast.LENGTH_SHORT).show();
+        });
+        findViewById(R.id.updatePresetTwoAllPhonesButton).setOnClickListener(v -> {
+            repository.setPresetTextTwo(presetTextTwoInput.getText().toString().trim());
+            refreshUi();
+            Toast.makeText(this, "🌐 Text 2 updated on ALL phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        stTextInput = findViewById(R.id.stTextInput);
+        stButtons.put("DB", findViewById(R.id.stBtnDb));
+        stButtons.put("SG", findViewById(R.id.stBtnSg));
+        stButtons.put("FB", findViewById(R.id.stBtnFb));
+        stButtons.put("GB", findViewById(R.id.stBtnGb));
+        stButtons.put("GL", findViewById(R.id.stBtnGl));
+        stButtons.put("DS", findViewById(R.id.stBtnDs));
+        stButtons.put("OF", findViewById(R.id.stBtnOf));
+        stButtons.put("HI", findViewById(R.id.stBtnHi));
+        for (java.util.Map.Entry<String, Button> entry : stButtons.entrySet()) {
+            final String key = entry.getKey();
+            entry.getValue().setOnClickListener(v -> selectStKey(key));
+        }
+        selectStKey("DB");
+
+        findViewById(R.id.stSaveButton).setOnClickListener(v -> {
+            repository.setStatusText(selectedStKey, stTextInput.getText().toString(), false);
+            Toast.makeText(this, "✅ " + selectedStKey + " Saved locally!", Toast.LENGTH_SHORT).show();
+        });
+        findViewById(R.id.stUpdateAllButton).setOnClickListener(v -> {
+            repository.setStatusText(selectedStKey, stTextInput.getText().toString(), true);
+            Toast.makeText(this, "🌐 " + selectedStKey + " & ST Texts updated on ALL phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        arSummary = findViewById(R.id.arSummary);
+        arPreviewGrid = findViewById(R.id.arPreviewGrid);
+        findViewById(R.id.addArImagesButton).setOnClickListener(v -> openPicker(SequenceImageRepository.TARGET_AR_QR));
+        findViewById(R.id.clearArImagesButton).setOnClickListener(v -> {
+            repository.clearTarget(SequenceImageRepository.TARGET_AR_QR);
+            refreshUi();
+            Toast.makeText(this, "AR QR images cleared", Toast.LENGTH_SHORT).show();
+        });
+        findViewById(R.id.arUpdateAllButton).setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_AR_QR);
+            Toast.makeText(this, "🌐 AR QR images updated on ALL phones!", Toast.LENGTH_SHORT).show();
         });
 
         bAutoModeButton.setOnClickListener(v -> {
@@ -135,6 +222,47 @@ public class SequenceSetupActivity extends Activity {
         addChartButton.setOnClickListener(v -> openPicker(SequenceImageRepository.TARGET_CHART));
         clearChartButton.setOnClickListener(v -> clearTarget(SequenceImageRepository.TARGET_CHART, R.string.sequence_chart_label));
         downloadChartButton.setOnClickListener(v -> downloadAllForTarget(SequenceImageRepository.TARGET_CHART));
+        Button addH2hButton = findViewById(R.id.addH2hImagesButton);
+        Button clearH2hButton = findViewById(R.id.clearH2hImagesButton);
+        Button updateH2hAllButton = findViewById(R.id.updateH2hAllPhonesButton);
+        addH2hButton.setOnClickListener(v -> openPicker(SequenceImageRepository.TARGET_H2H));
+        clearH2hButton.setOnClickListener(v -> {
+            repository.clearTarget(SequenceImageRepository.TARGET_H2H);
+            refreshUi();
+            Toast.makeText(this, "Cleared H (Hand to Hand)", Toast.LENGTH_SHORT).show();
+        });
+        updateH2hAllButton.setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_H2H);
+            Toast.makeText(this, "🌐 H (Hand to Hand) synced to ALL phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        Button addMorningButton = findViewById(R.id.addMorningImagesButton);
+        Button clearMorningButton = findViewById(R.id.clearMorningImagesButton);
+        Button updateMorningAllButton = findViewById(R.id.updateMorningAllPhonesButton);
+        addMorningButton.setOnClickListener(v -> openPicker(SequenceImageRepository.TARGET_MORNING));
+        clearMorningButton.setOnClickListener(v -> {
+            repository.clearTarget(SequenceImageRepository.TARGET_MORNING);
+            refreshUi();
+            Toast.makeText(this, "Cleared M (Morning)", Toast.LENGTH_SHORT).show();
+        });
+        updateMorningAllButton.setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_MORNING);
+            Toast.makeText(this, "🌐 M (Morning) synced to ALL phones!", Toast.LENGTH_SHORT).show();
+        });
+
+        Button addExtraAButton = findViewById(R.id.addExtraAImagesButton);
+        Button clearExtraAButton = findViewById(R.id.clearExtraAImagesButton);
+        Button updateExtraAAllButton = findViewById(R.id.updateExtraAAllPhonesButton);
+        addExtraAButton.setOnClickListener(v -> openPicker(SequenceImageRepository.TARGET_A));
+        clearExtraAButton.setOnClickListener(v -> {
+            repository.clearTarget(SequenceImageRepository.TARGET_A);
+            refreshUi();
+            Toast.makeText(this, "Cleared A (Category A)", Toast.LENGTH_SHORT).show();
+        });
+        updateExtraAAllButton.setOnClickListener(v -> {
+            repository.publishTargetToAllPhones(SequenceImageRepository.TARGET_A);
+            Toast.makeText(this, "🌐 A (Category A) synced to ALL phones!", Toast.LENGTH_SHORT).show();
+        });
         downloadAllTargetsButton.setOnClickListener(v -> downloadAllTargets());
         savePresetButton.setOnClickListener(v -> {
             repository.setPresetText(presetTextInput.getText().toString().trim());
@@ -160,7 +288,14 @@ public class SequenceSetupActivity extends Activity {
                 startActivity(new Intent(this, SettingsActivity.class)));
 
         refreshUi();
-        QrSyncClient.ensureListenerStarted(repository, this::refreshUi);
+        QrSyncClient.ensureListenerStarted(repository, () -> runOnUiThread(this::refreshUi));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshUi();
+        QrSyncClient.ensureListenerStarted(repository, () -> runOnUiThread(this::refreshUi));
     }
 
     private void openPicker(String target) {
@@ -181,6 +316,24 @@ public class SequenceSetupActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_PICK_AR_QR && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            File arDest = new File(repository.getImageDir(), "ar_enterprises_qr.jpg");
+            try (InputStream in = getContentResolver().openInputStream(data.getData());
+                 OutputStream out = new FileOutputStream(arDest, false)) {
+                if (in != null) {
+                    byte[] buf = new byte[8192];
+                    int r;
+                    while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+                    out.flush();
+                }
+                repository.publishArQrToAllPhones();
+                refreshUi();
+                Toast.makeText(this, "✅ AR QR updated & synced to all phones!", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, R.string.sequence_images_add_failed, Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         if (requestCode != REQUEST_PICK_IMAGES || resultCode != RESULT_OK || data == null) {
             return;
         }
@@ -265,6 +418,80 @@ public class SequenceSetupActivity extends Activity {
         return "image.jpg";
     }
 
+    private String defaultStTextForKey(String key) {
+        if ("OF".equals(key)) {
+            return "WhatsApp के बाद अब सनी जी Arattai Messenger पर भी हैं! 🚀\n\n"
+                    + "🎁 वेलकम ऑफर: ₹100 के साथ ₹100 की गेम बिल्कुल फ्री (सभी ग्राहकों के लिए) 🎉\n\n"
+                    + "📲 डाउनलोड करें: https://play.google.com/store/apps/details?id=com.aratai.chat\n\n"
+                    + "Powered by Sunny Ji";
+        }
+        if ("HI".equals(key)) {
+            return "भाई 9654080647 WhatsApp पर एक बार \"HI\" भेज देना। 🙏 👉 https://wa.me/919654080647?text=Hi";
+        }
+        String header = "📍 DELHI BAZAR";
+        if ("SG".equals(key)) header = "🙏 SHREE GANESH 🙏";
+        else if ("FB".equals(key)) header = "🙏 FARIDABAD 🙏";
+        else if ("GB".equals(key)) header = "📍 GHAZIABAD";
+        else if ("GL".equals(key)) header = "📍 GALI";
+        else if ("DS".equals(key)) header = "📍 DISAWAR";
+        return header
+                + "\n\n⏰ LAST TIME — RESULT AANE TAK"
+                + "\n\n⚡ JAB TAK RESULT NAHI AATA, TAB TAK KAAM DALO"
+                + "\n\n👑 POWERED BY SUNNY JI";
+    }
+
+    private void showEditCcChartsDialog() {
+        List<String> chartNames = repository.getImageNames(SequenceImageRepository.TARGET_CHART);
+        if (chartNames.isEmpty()) {
+            Toast.makeText(this, "Pehle Chart images add karein!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<String> currentSel = repository.getCcSelectedImages();
+        String[] labels = new String[chartNames.size()];
+        boolean[] checked = new boolean[chartNames.size()];
+        for (int i = 0; i < chartNames.size(); i++) {
+            String n = chartNames.get(i);
+            labels[i] = "c" + (i + 1) + " — " + n;
+            checked[i] = currentSel.contains(n);
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("✏️ Edit CC Charts (Select Images)")
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Save & Update All", (dialog, which) -> {
+                    List<String> next = new ArrayList<>();
+                    for (int i = 0; i < chartNames.size(); i++) {
+                        if (checked[i]) next.add(chartNames.get(i));
+                    }
+                    repository.setCcSelectedImages(next, true);
+                    refreshUi();
+                    Toast.makeText(this, "🌐 CC Charts saved & updated on ALL phones!", Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("Save Only", (dialog, which) -> {
+                    List<String> next = new ArrayList<>();
+                    for (int i = 0; i < chartNames.size(); i++) {
+                        if (checked[i]) next.add(chartNames.get(i));
+                    }
+                    repository.setCcSelectedImages(next, false);
+                    refreshUi();
+                    Toast.makeText(this, "✅ CC Charts saved locally!", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void selectStKey(String key) {
+        selectedStKey = key;
+        for (java.util.Map.Entry<String, Button> entry : stButtons.entrySet()) {
+            boolean act = key.equals(entry.getKey());
+            entry.getValue().setBackgroundColor(act ? 0xFF0284C7 : 0xFFE5E7EB);
+            entry.getValue().setTextColor(act ? 0xFFFFFFFF : 0xFF111827);
+        }
+        if (stTextInput != null) {
+            stTextInput.setText(repository.getStatusText(key, defaultStTextForKey(key)));
+            stTextInput.setSelection(stTextInput.getText().length());
+        }
+    }
+
     private void refreshUi() {
         String presetText = repository.getPresetText();
         String presetTextTwo = repository.getPresetTextTwo();
@@ -294,14 +521,54 @@ public class SequenceSetupActivity extends Activity {
             bFixQrModeButton.setText(R.string.sequence_set_fix_qr);
         }
         boolean syncAllOn = repository.isSyncAllPhonesEnabled();
-        syncAllPhonesToggleButton.setText(syncAllOn ? R.string.sequence_sync_all_on : R.string.sequence_sync_all_off);
-        syncAllPhonesToggleButton.setBackgroundColor(syncAllOn ? 0xFF7C3AED : 0xFFE5E7EB);
-        syncAllPhonesToggleButton.setTextColor(syncAllOn ? 0xFFFFFFFF : 0xFF111827);
+        syncAllPhonesToggleButton.setText("🟢 Pure Firebase Sync: Always ON");
+        syncAllPhonesToggleButton.setBackgroundColor(0xFF16A34A);
+        syncAllPhonesToggleButton.setTextColor(0xFFFFFFFF);
         applyFixToAllPhonesButton.setBackgroundColor(0xFF0EA5E9);
         applyFixToAllPhonesButton.setTextColor(0xFFFFFFFF);
+
+        if (arSummary != null) {
+            arSummary.setText(buildSummary(SequenceImageRepository.TARGET_AR_QR, "AR QR"));
+        }
+        if (arPreviewGrid != null) {
+            renderPreviewGrid(arPreviewGrid, SequenceImageRepository.TARGET_AR_QR, "ar");
+        }
+        if (ccSummary != null) {
+            List<String> chartNames = repository.getImageNames(SequenceImageRepository.TARGET_CHART);
+            List<String> ccSel = repository.getCcSelectedImages();
+            if (ccSel.isEmpty()) {
+                ccSummary.setText("Default: Morning + Hand-to-Hand (" + chartNames.size() + " charts available). Tap Edit CC Charts to customize.");
+            } else {
+                StringBuilder sb = new StringBuilder("Selected for CC (" + ccSel.size() + "): ");
+                for (int i = 0; i < ccSel.size(); i++) {
+                    int idx = chartNames.indexOf(ccSel.get(i));
+                    if (i > 0) sb.append(", ");
+                    sb.append(idx >= 0 ? ("c" + (idx + 1)) : ccSel.get(i));
+                }
+                ccSummary.setText(sb.toString());
+            }
+        }
         renderPreviewGrid(whatsappPreviewGrid, SequenceImageRepository.TARGET_WHATSAPP, "b");
         renderPreviewGrid(arattaiPreviewGrid, SequenceImageRepository.TARGET_ARATTAI, "n");
         renderPreviewGrid(chartPreviewGrid, SequenceImageRepository.TARGET_CHART, "c");
+        if (h2hSummary != null) {
+            h2hSummary.setText(buildSummary(SequenceImageRepository.TARGET_H2H, "H (Hand to Hand)"));
+        }
+        if (h2hPreviewGrid != null) {
+            renderPreviewGrid(h2hPreviewGrid, SequenceImageRepository.TARGET_H2H, "h");
+        }
+        if (morningSummary != null) {
+            morningSummary.setText(buildSummary(SequenceImageRepository.TARGET_MORNING, "M (Morning)"));
+        }
+        if (morningPreviewGrid != null) {
+            renderPreviewGrid(morningPreviewGrid, SequenceImageRepository.TARGET_MORNING, "m");
+        }
+        if (extraASummary != null) {
+            extraASummary.setText(buildSummary(SequenceImageRepository.TARGET_A, "A (Category A)"));
+        }
+        if (extraAPreviewGrid != null) {
+            renderPreviewGrid(extraAPreviewGrid, SequenceImageRepository.TARGET_A, "a");
+        }
 
         int totalImages = repository.getImageNames(SequenceImageRepository.TARGET_WHATSAPP).size()
                 + repository.getImageNames(SequenceImageRepository.TARGET_ARATTAI).size()
@@ -333,6 +600,15 @@ public class SequenceSetupActivity extends Activity {
         if (SequenceImageRepository.TARGET_CHART.equals(target)) {
             return getString(R.string.sequence_chart_label);
         }
+        if (SequenceImageRepository.TARGET_H2H.equals(target)) {
+            return "H (Hand to Hand)";
+        }
+        if (SequenceImageRepository.TARGET_MORNING.equals(target)) {
+            return "M (Morning)";
+        }
+        if (SequenceImageRepository.TARGET_A.equals(target)) {
+            return "A (Category A)";
+        }
         return getString(R.string.sequence_whatsapp_label);
     }
 
@@ -346,9 +622,11 @@ public class SequenceSetupActivity extends Activity {
             ImageView previewImage = emptyView.findViewById(R.id.previewImage);
             TextView previewName = emptyView.findViewById(R.id.previewName);
             Button deleteButton = emptyView.findViewById(R.id.deleteImageButton);
+            Button updateSingleBtn = emptyView.findViewById(R.id.updateSingleImageAllPhonesButton);
             previewImage.setImageResource(android.R.drawable.ic_menu_report_image);
             previewName.setText(getString(R.string.sequence_no_images_for_target, displayName(target)));
             deleteButton.setVisibility(View.GONE);
+            if (updateSingleBtn != null) updateSingleBtn.setVisibility(View.GONE);
             gridLayout.addView(emptyView);
             return;
         }
@@ -364,6 +642,7 @@ public class SequenceSetupActivity extends Activity {
             ImageView previewImage = itemView.findViewById(R.id.previewImage);
             TextView previewName = itemView.findViewById(R.id.previewName);
             Button deleteButton = itemView.findViewById(R.id.deleteImageButton);
+            Button updateSingleBtn = itemView.findViewById(R.id.updateSingleImageAllPhonesButton);
             Button setFixQrButton = itemView.findViewById(R.id.setFixQrButton);
 
             File imageFile = new File(repository.getImageDir(), imageName);
@@ -391,6 +670,13 @@ public class SequenceSetupActivity extends Activity {
                     Toast.makeText(this, getString(R.string.sequence_single_image_deleted, displayName(target)), Toast.LENGTH_SHORT).show();
                 }
             });
+            if (updateSingleBtn != null) {
+                final int imgNum = i + 1;
+                updateSingleBtn.setOnClickListener(v -> {
+                    repository.publishSingleImageToAllPhones(target, imageName);
+                    Toast.makeText(this, "🌐 " + shortcutLabel + imgNum + " updated on ALL phones!", Toast.LENGTH_SHORT).show();
+                });
+            }
             if (isWhatsappTarget) {
                 setFixQrButton.setVisibility(View.VISIBLE);
                 if (isThisFixed) {
@@ -546,6 +832,15 @@ public class SequenceSetupActivity extends Activity {
         }
         if (SequenceImageRepository.TARGET_CHART.equals(target)) {
             return "c";
+        }
+        if (SequenceImageRepository.TARGET_H2H.equals(target)) {
+            return "h";
+        }
+        if (SequenceImageRepository.TARGET_MORNING.equals(target)) {
+            return "m";
+        }
+        if (SequenceImageRepository.TARGET_A.equals(target)) {
+            return "a";
         }
         return "b";
     }

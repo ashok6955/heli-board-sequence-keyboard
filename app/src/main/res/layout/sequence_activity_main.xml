@@ -90,46 +90,43 @@
             <Button
                 android:id="@+id/bAutoModeButton"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="38dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
+                android:padding="4dp"
                 android:text="@string/sequence_b_auto_mode"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/bFixQrModeButton"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="38dp"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
+                android:padding="4dp"
                 android:text="@string/sequence_set_fix_qr"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <LinearLayout
+        <Button
+            android:id="@+id/applyFixToAllPhonesButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_marginTop="4dp"
-            android:orientation="horizontal">
+            android:text="🌐 Update All Phones (Business / Fix QR)"
+            android:textAllCaps="false"
+            android:textSize="12sp" />
 
-            <Button
-                android:id="@+id/syncAllPhonesToggleButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:text="@string/sequence_sync_all_off"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/applyFixToAllPhonesButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:text="@string/sequence_apply_all_phones"
-                android:textAllCaps="false" />
-        </LinearLayout>
+        <Button
+            android:id="@+id/syncAllPhonesToggleButton"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="4dp"
+            android:text="🟢 Pure Firebase Sync: Always ON"
+            android:textAllCaps="false"
+            android:textSize="11.5sp" />
 
         <GridLayout
             android:id="@+id/whatsappPreviewGrid"
@@ -177,6 +174,15 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
+        <Button
+            android:id="@+id/updateArattaiAllPhonesButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:text="🌐 Update All Phones (Normal Images)"
+            android:textAllCaps="false"
+            android:textSize="12sp" />
+
         <GridLayout
             android:id="@+id/arattaiPreviewGrid"
             android:layout_width="match_parent"
@@ -223,11 +229,146 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp" />
 
+        <Button
+            android:id="@+id/updateChartAllPhonesButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:text="🌐 Update All Phones (Chart / CC)"
+            android:textAllCaps="false"
+            android:textSize="12sp" />
+
         <GridLayout
             android:id="@+id/chartPreviewGrid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:columnCount="2" />
+
+        <!-- H (Hand to Hand) -->
+        <Button
+            android:id="@+id/addH2hImagesButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="➕ Add H (Hand to Hand) Images"
+            android:textAllCaps="false" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/clearH2hImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="Clear H"
+                android:textAllCaps="false" />
+            <Button
+                android:id="@+id/updateH2hAllPhonesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="🌐 Update All (H)"
+                android:textAllCaps="false" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/h2hSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+        <GridLayout
+            android:id="@+id/h2hPreviewGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:columnCount="2" />
+
+        <!-- M (Morning) -->
+        <Button
+            android:id="@+id/addMorningImagesButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="➕ Add M (Morning) Images"
+            android:textAllCaps="false" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/clearMorningImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="Clear M"
+                android:textAllCaps="false" />
+            <Button
+                android:id="@+id/updateMorningAllPhonesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="🌐 Update All (M)"
+                android:textAllCaps="false" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/morningSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+        <GridLayout
+            android:id="@+id/morningPreviewGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:columnCount="2" />
+
+        <!-- A (Category A) -->
+        <Button
+            android:id="@+id/addExtraAImagesButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="➕ Add A (Category A) Images"
+            android:textAllCaps="false" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/clearExtraAImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="Clear A"
+                android:textAllCaps="false" />
+            <Button
+                android:id="@+id/updateExtraAAllPhonesButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="🌐 Update All (A)"
+                android:textAllCaps="false" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/extraASummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+        <GridLayout
+            android:id="@+id/extraAPreviewGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:columnCount="2" />
 
         <EditText
@@ -250,6 +391,15 @@
             android:text="@string/sequence_save_preset_text"
             android:textAllCaps="false" />
 
+        <Button
+            android:id="@+id/updatePresetOneAllPhonesButton"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="4dp"
+            android:text="🌐 Update All Phone (Text 1)"
+            android:textAllCaps="false"
+            android:textSize="12sp" />
+
         <EditText
             android:id="@+id/presetTextTwoInput"
             android:layout_width="match_parent"
@@ -269,6 +419,182 @@
             android:layout_marginTop="8dp"
             android:text="@string/sequence_save_preset_two_text"
             android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/updatePresetTwoAllPhonesButton"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="4dp"
+            android:text="🌐 Update All Phone (Text 2)"
+            android:textAllCaps="false"
+            android:textSize="12sp" />
+
+        <!-- ST (Status Box Texts) Section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="📌 ST — Status Box Texts (DB / SG / FB / GB / GL / DS / OF / HI)"
+            android:textColor="@android:color/black"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/stSelectorRow1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+            <Button android:id="@+id/stBtnDb" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:padding="2dp" android:text="DB" android:textSize="11sp" />
+            <Button android:id="@+id/stBtnSg" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:padding="2dp" android:text="SG" android:textSize="11sp" />
+            <Button android:id="@+id/stBtnFb" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:padding="2dp" android:text="FB" android:textSize="11sp" />
+            <Button android:id="@+id/stBtnGb" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:padding="2dp" android:text="GB" android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/stSelectorRow2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <Button android:id="@+id/stBtnGl" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:padding="2dp" android:text="GL" android:textSize="11sp" />
+            <Button android:id="@+id/stBtnDs" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:padding="2dp" android:text="DS" android:textSize="11sp" />
+            <Button android:id="@+id/stBtnOf" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:padding="2dp" android:text="OF" android:textSize="11sp" />
+            <Button android:id="@+id/stBtnHi" android:layout_width="0dp" android:layout_height="36dp" android:layout_weight="1" android:padding="2dp" android:text="HI" android:textSize="11sp" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/stTextInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@android:color/darker_gray"
+            android:hint="Edit selected ST text..."
+            android:inputType="textMultiLine|textCapSentences"
+            android:minLines="4"
+            android:textColor="@android:color/black"
+            android:textColorHint="@android:color/darker_gray" />
+
+        <Button
+            android:id="@+id/stSaveButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="6dp"
+            android:text="Save"
+            android:textAllCaps="false"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/stUpdateAllButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:text="🌐 Update All Phone (ST Texts)"
+            android:textAllCaps="false"
+            android:textSize="12.5sp" />
+
+        <!-- AR (AR QR Images) Section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="🏷️ AR — AR QR Images (Multiple Supported)"
+            android:textColor="@android:color/black"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/addArImagesButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="➕ Add AR QR Images"
+            android:textAllCaps="false" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/clearArImagesButton"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="Clear AR"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/arUpdateAllButton"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="🌐 Update All AR"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/arSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+
+        <GridLayout
+            android:id="@+id/arPreviewGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:columnCount="2" />
+
+        <!-- CC (Editable Chart Selection) Section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="📊📊 CC — Select Charts to Send"
+            android:textColor="@android:color/black"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/ccSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#374151"
+            android:textSize="12.5sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/ccEditButton"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="✏️ Edit CC Charts"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/ccUpdateAllButton"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="🌐 Update All Phone"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/downloadAllTargetsButton"
