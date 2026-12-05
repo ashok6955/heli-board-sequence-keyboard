@@ -235,11 +235,12 @@ public class QrSyncClient {
         if (myId.equals(bState.optString("senderId", ""))) return;
 
         long ts = bState.optLong("ts", 0L);
-        if (ts > 0 && ts <= repo.getLastSyncTs()) return;
-
         String mode = bState.optString("mode", "auto");
         String md5 = bState.optString("md5", "");
         String name = bState.optString("name", "");
+        boolean localMismatch = ("auto".equalsIgnoreCase(mode) && !repo.isBAutoMode())
+                || ("fix".equalsIgnoreCase(mode) && (repo.isBAutoMode() || !name.equals(repo.getFixedBImageName())));
+        if (ts > 0 && (ts < repo.getLastSyncTs() || (ts == repo.getLastSyncTs() && !localMismatch))) return;
         if ("auto".equalsIgnoreCase(mode)) {
             repo.setBAutoModeFromSync(true, ts);
         } else if ("fix".equalsIgnoreCase(mode)) {

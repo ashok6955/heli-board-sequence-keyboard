@@ -636,6 +636,8 @@ public class SequenceImageRepository {
         if (!isBAutoMode() && fixed != null) {
             String md5 = computeMd5(new File(imageDir, fixed));
             QrSyncClient.publishState("fix", md5, fixed, ts);
+        } else if (isBAutoMode()) {
+            QrSyncClient.publishState("auto", "", "", ts);
         }
     }
 
