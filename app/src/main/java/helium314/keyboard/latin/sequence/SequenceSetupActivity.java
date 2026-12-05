@@ -496,11 +496,11 @@ public class SequenceSetupActivity extends Activity {
     private void refreshUi() {
         String presetText = repository.getPresetText();
         String presetTextTwo = repository.getPresetTextTwo();
-        if (!presetText.equals(presetTextInput.getText().toString())) {
+        if (!presetTextInput.hasFocus() && !presetText.equals(presetTextInput.getText().toString())) {
             presetTextInput.setText(presetText);
             presetTextInput.setSelection(presetTextInput.getText().length());
         }
-        if (!presetTextTwo.equals(presetTextTwoInput.getText().toString())) {
+        if (!presetTextTwoInput.hasFocus() && !presetTextTwo.equals(presetTextTwoInput.getText().toString())) {
             presetTextTwoInput.setText(presetTextTwo);
             presetTextTwoInput.setSelection(presetTextTwoInput.getText().length());
         }

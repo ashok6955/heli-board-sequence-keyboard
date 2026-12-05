@@ -99,6 +99,18 @@ public class QrSyncClient {
                     applyBState(new JSONObject(raw));
                 }
             } catch (Exception ignored) {}
+            try {
+                String tRaw = httpGet(FIREBASE_BASE + "/texts.json");
+                if (tRaw != null && tRaw.trim().startsWith("{")) {
+                    applyTexts(new JSONObject(tRaw));
+                }
+            } catch (Exception ignored) {}
+            try {
+                String stRaw = httpGet(FIREBASE_BASE + "/statusTexts.json");
+                if (stRaw != null && stRaw.trim().startsWith("{")) {
+                    applyStatusTexts(new JSONObject(stRaw));
+                }
+            } catch (Exception ignored) {}
         });
     }
 
