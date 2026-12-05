@@ -167,10 +167,11 @@ public class QrSyncClient {
                 String[] parts = path.split("/");
                 if (parts.length >= 3) {
                     String target = parts[2];
-                    if (parts.length == 3) {
-                        applyTargetImages(target, (JSONObject) dataObj);
+                    JSONObject dJson = (JSONObject) dataObj;
+                    if (parts.length == 3 && (dJson.has("order") || dJson.optBoolean("cleared", false))) {
+                        applyTargetImages(target, dJson);
                     } else {
-                        // Partial sub-path update under /images/<target>/... -> fetch target cleanly
+                        // Partial sub-path update under /images/<target>/... -> fetch full target cleanly
                         String raw = httpGet(FIREBASE_BASE + "/images/" + target + ".json");
                         if (raw != null && raw.trim().startsWith("{")) {
                             applyTargetImages(target, new JSONObject(raw));
@@ -254,8 +255,11 @@ public class QrSyncClient {
 
     private static void applyTargetImages(String target, JSONObject tObj) {
         SequenceImageRepository repo = activeRepo;
-        if (repo == null || !repo.isSyncAllPhonesEnabled()) return;
+        if (repo == null || !repo.isSyncAllPhonesEnabled() || tObj == null) return;
+        boolean explicitClear = tObj.optBoolean("cleared", false);
+        if (!tObj.has("order") && !explicitClear) return;
         JSONArray incomingOrder = tObj.optJSONArray("order");
+        if ((incomingOrder == null || incomingOrder.length() == 0) && !explicitClear) return;
         boolean localEmpty = repo.getImageNames(target).isEmpty()
                 && incomingOrder != null && incomingOrder.length() > 0;
         String myId = getDeviceId(repo.getAppContext());
